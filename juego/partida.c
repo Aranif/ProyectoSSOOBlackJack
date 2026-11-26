@@ -3,7 +3,7 @@
 
 
 int main(void){
-    //semaforo variables
+   
 
     //Memoria compartida variables en .h
     clave = ftok(".",'S');
@@ -14,16 +14,26 @@ int main(void){
         printf("Se ha creado la mesa.\n");
 
     }
-
+/*
+AS = 1 o11, 2,3,4,5,6,7,8,9,10, (10pt)J=11, (10pts)Q=12, (10pts)K=13
+Se almacena en un buffer de 4x13, donde 4 son los palos y 13 las cartas.
+*/
     if((seg = shmat(shmid, NULL, 0)) != (CartasMemoria *)-1){ //Inicializa la baraja, las apuestas y el numero de jugadores
         printf("Mapeada.\n");
+        //Inicializamos valores de memoria compartida
         for(int i = 0; i < 4; i++){
 	        seg->apuestas[i] = 0;
             for (int j = 0; j < 13; j++){
                 seg->buffer[i][j] = j+1;
             }
         } 
-        seg->jugadores = 0;
+        seg->cartaCrupier = 0;
+        seg->sumCartaCrupier = 0;
+        seg->rondas = 0;
+        seg->jugadores[0] = (pid_t)0;
+        seg->jugadores[1] = (pid_t)0;  
+        seg->jugadores[2] = (pid_t)0;
+        seg->jugadores[3] = (pid_t)0;
         shmdt(seg); //cerramos memoria
 
     }else{
@@ -31,7 +41,7 @@ int main(void){
 
     }
 
-    //Semaforos
+    //==========SEMAFOROS==========
     semID = sem_open("mutex", O_CREAT, 0660, 1);
     if (semID != SEM_FAILED) {
         printf("Semaforo creado correctamente.\n");
@@ -53,7 +63,7 @@ int main(void){
             while(1); //espera señales
             break;
         default:
-            wait(&estado); // espera a que acabe el hijo
+            wait(&estado); // espera a que acabe el hijo cuando acabe el hijo acaba la partida
     }
 return 0; 
 }

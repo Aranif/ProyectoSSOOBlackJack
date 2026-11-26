@@ -12,8 +12,8 @@ mesa: juego/partida.c control/control.h
 elimina: control/elimina.c control/control.h 
 	$(CC) $(CFLAGS) -o $@ control/elimina.c $(LDLIBS)
 
-crupier: control/crupier.c control/control.h
-	$(CC) $(CFLAGS) -o $@ control/crupier.c $(LDLIBS)
+crupier: juego/crupier.c control/control.h
+	$(CC) $(CFLAGS) -o $@ juego/crupier.c $(LDLIBS)
 
 clean:
 	rm -f mesa crupier
