@@ -21,17 +21,13 @@ int main(void){
         //almaceno en la memoria compartida el id que corresponde a mi jugador
         //Para que el crupier pueda madar la señal
         jugadorx.idJugador = getpid();
-        seg->jugadores[0] = jugadorx.idJugador;
-        printf("Jugador conectado a la partida.\n");
         
-        //El jugador elige su apuesta 
 
-        /*
-        ===Aquí espera a que el crupier le indique que empieza nueva ronda y pueda coger cartas o 
-        plantarse.=== 
-        */
-       //TO DO
-        //============================
+        sem_wait(semID); //Bloqueamos el semaforo
+
+        sem_post(semID); //Desbloqueamos el semaforo
+        
+
 
     }
 

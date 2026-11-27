@@ -11,42 +11,54 @@
 #include <stdlib.h>
 
 #define NO_HAYCARTA 0
+#define MAX_JUGADORES 4
 
 #define AS1 1
 #define AS2 11
 
 #define FIGURA 10
 
-//=====Estructura de la memoria compartida====
-typedef struct{
-    int buffer[4][13];
-    int apuestas[4];    //apuestas de cada jugador´
-    pid_t jugadores[4]; //id de los procesos de los jugadores que se inician
-    pid_t crupier;         //id del proceso del crupier
-    int cartaCrupier;
-    int sumCartaCrupier; 
-    int rondas;
-}CartasMemoria; 
-//============================================
+//Todo de Semaforos
+sem_t *semID = NULL;
+
+typedef enum {
+    LIBRE = 0,    
+    ACTIVO,       
+    PLANTADO,     
+    PASADO        
+} EstadoJugador;
 
 //=====Estructura de jugador, tambien para crupier====
 typedef struct{
     int sumaCartas;
+    EstadoJugador estado;
     int mazo[12];   //mazo de cartas del jugador
     int apuesta;
     int numCartas;
     pid_t idJugador; //id del proceso del jugador
+    int numeroJugador; //numero de jugador (0-3)
 
 }Jugador;
 //============================================
 
-//Todo de Semaforos
-sem_t *semID = NULL;
 
-//Todo de Memoria C
+//=====Estructura de la memoria compartida====
+typedef struct {
+    int buffer[4][13];
+    int jugadores;
+    int apuestas[4];
+    int cartaCrupier;
+    int sumCartaCrupier;
+    int rondaActual;       // <-- Lo incrementa el crupier al iniciar cada ronda
+    pid_t pidCrupier;
+    Jugador jugadoresActivos[4]; // <-- Array de jugadores activos, cada uno con su pid y estado
+
+} CartasMemoria;
+
 key_t clave;
 int shmid;
 CartasMemoria  *seg = NULL;
+//============================================
 
 
 /*
@@ -54,6 +66,7 @@ CartasMemoria  *seg = NULL;
 obtenerCartas 
 calcularPuntos
 */
+
 //Esto lo usan todos los jugadores crupier incluido
 int obtenerCartas(CartasMemoria *seg){
     int i = 0;
@@ -92,4 +105,40 @@ int calcularPuntos(int mano[], int numCartas) {
     }
 
     return suma;
+}
+
+//Calcula el numero de jugador en base a su pid y la memoria compartida
+int verNumeroJugador(pid_t idJugador, CartasMemoria *seg) {
+    int numeroDeJugador = 0; //sera la posicion que coincida con la del pid
+
+    return numeroDeJugador;
+}
+
+void dibujarInterfaz(CartasMemoria *seg, const char *rol, int idJugador, int puntosPropios, const char *estado) {
+    // \033[2J limpia toda la pantalla | \033[H mueve el cursor a la fila 1, columna 1
+    printf("\033[2J\033[H"); 
+    //Se le pide a la ia una interfaz guapa 
+    printf("====================================================\n");
+    printf("   CASINO SSOO - BLACKJACK   |   RONDA ACTUAL: %d\n", seg->rondaActual);
+    printf("====================================================\n");
+    printf("  Jugadores en mesa: %d / 4\n", seg->jugadores);
+    
+    if (seg->cartaCrupier > 0) {
+        printf("  Carta visible Crupier: [%d]\n", seg->cartaCrupier);
+    } else {
+        printf("  Carta visible Crupier: [Esperando reparto]\n");
+    }
+    
+    printf("----------------------------------------------------\n");
+    if (idJugador == -1) {
+        printf("  VISTA: %s (PID %d)\n", rol, getpid());
+        printf("  Puntuacion Crupier: %d\n", seg->sumCartaCrupier);
+    } else {
+        printf("  VISTA: %s #%d (PID %d)\n", rol, idJugador, getpid());
+        printf("  Tus puntos actuales: %d  |  Tu apuesta: %d EUR\n", puntosPropios, seg->apuestas[idJugador]);
+    }
+    printf("----------------------------------------------------\n");
+    printf("  ESTADO: %s\n", estado);
+    printf("====================================================\n");
+    fflush(stdout); // Fuerza a que se dibuje al instante en pantalla
 }
