@@ -4,7 +4,7 @@ LDLIBS ?= -pthread
 
 .PHONY: all clean
 
-all: mesa crupier elimina
+all: mesa crupier elimina jugador 
 
 mesa: juego/partida.c control/control.h
 	$(CC) $(CFLAGS) -o $@ juego/partida.c $(LDLIBS)
@@ -15,5 +15,10 @@ elimina: control/elimina.c control/control.h
 crupier: juego/crupier.c control/control.h
 	$(CC) $(CFLAGS) -o $@ juego/crupier.c $(LDLIBS)
 
+jugador: juego/jugador.c control/control.h
+	$(CC) $(CFLAGS) -o $@ juego/jugador.c $(LDLIBS)
+
+
 clean:
-	rm -f mesa crupier
+	rm -f mesa crupier jugador	
+

@@ -36,7 +36,7 @@ int main(void)
 
         for (int i = 0; i < MAX_JUGADORES; i++)
         {
-            seg->jugadoresActivos[i].idJugador = 0;
+            seg->jugadoresActivos[i].pidJugador = 0;
             seg->jugadoresActivos[i].numeroJugador = i;
             seg->jugadoresActivos[i].estado = LIBRE;
             seg->jugadoresActivos[i].numCartas = 0;
