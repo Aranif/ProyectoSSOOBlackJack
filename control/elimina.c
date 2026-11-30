@@ -8,7 +8,7 @@ int main(void){
     }
 
     clave = ftok(".",'S');
-    if((shmid = shmget(clave, sizeof(CartasMemoria), 0)) == -1){
+    if((shmid = shmget(clave, sizeof(PartidaMemoria), 0)) == -1){
         printf("Error al acceder a la memoria compartida.\n");
     }else{
         if(shmctl(shmid, IPC_RMID, NULL) == 0){

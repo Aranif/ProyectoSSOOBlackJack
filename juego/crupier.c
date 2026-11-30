@@ -18,6 +18,7 @@ int main(void)
     int jugadoresEnPartida = 0;
     int errores = 0;
     struct mymsgbuf qbuffer;
+    struct msgbuf interaccionCrupierJugador;
 
     //======Semaforo=========
     semID = sem_open("mutex", 0);
@@ -44,12 +45,14 @@ int main(void)
 
     //======Cola de mensajes=========
     // crea el testigo para repartir cartas
-    int msg_id = msgget(ftok(".", 'M'), IPC_CREAT | 0660);
+    int msg_id = msgget(ftok(".", 'M'), IPC_CREAT |0660);
     if (msg_id == -1)
     {
         perror("Error al acceder a la cola de mensajes");
         errores = 1;
     }
+
+
 
 
 
@@ -131,26 +134,45 @@ int main(void)
                 uno a uno, a traveés de la cola de mensajes*/
                 for (int j = 0; j < MAX_JUGADORES; j++)
                 {
+
                     sem_wait(semID);
                     if (seg->jugadoresActivos[j].estado != LIBRE && seg->jugadoresActivos[j].pidJugador > 0)
                     {
                         qbuffer.mtype = (long)seg->jugadoresActivos[j].pidJugador;
                         qbuffer.carta[0] = obtenerCartas(seg);
                         qbuffer.carta[1] = obtenerCartas(seg);
-                        sem_post(semID);
+                    
 
                         if (msgsnd(msg_id, &qbuffer, sizeof(qbuffer.carta), 0) == -1)
                         {
                             perror("Error al enviar testigo");
                         }
+
+                        interaccionCrupierJugador.mtype = (long)seg->jugadoresActivos[j].pidJugador;
+                        if(crupier.sumaCartas == 21){
+                            if(seg->jugadoresActivos[j].sumaCartas == 21)
+                                interaccionCrupierJugador.mensaje= 1; //empate
+                            else
+                                interaccionCrupierJugador.mensaje = 2; //Ronda perdida
+                        }else
+                            {
+                            interaccionCrupierJugador.mensaje = 3; //pasas
+                            }
+                        if (msgsnd(msg_id, &interaccionCrupierJugador, sizeof(interaccionCrupierJugador.mensaje), 0) ==-1){
+                            perror("Error al enviar testigo");
+                        }else
+                            printf("lafjlaldkf");
                     }
                     sem_post(semID);
+
+
                 }
 
                 /*Una vez a repartido las cartas el crupier tiene que ir uno a uno 
                   para ver los puntos de cada uno. Recibira una señal del jugador
                   si quiere pedir carta, si ha perdido la ronda porque superó 21 
                   el jugador o se quiere plantar el jugador. */
+                
 
                 shmdt(seg);
                 sem_close(semID);

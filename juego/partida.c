@@ -7,7 +7,7 @@ int main(void)
     // Memoria compartida variables en .h
     clave = ftok(".", 'S');
     // Memoria C
-    if ((shmid = shmget(clave, sizeof(CartasMemoria), IPC_CREAT | IPC_EXCL | 0660)) == -1)
+    if ((shmid = shmget(clave, sizeof(PartidaMemoria), IPC_CREAT | IPC_EXCL | 0660)) == -1)
     {
         printf("La mesa ya está creada. \n");
     }
@@ -21,7 +21,7 @@ int main(void)
 
     INICIALIZAMOS LOS VALORES DE MEMORIA COMPARTIDA
     */
-    if ((seg = shmat(shmid, NULL, 0)) != (CartasMemoria *)-1)
+    if ((seg = shmat(shmid, NULL, 0)) != (PartidaMemoria *)-1)
     { // Inicializa la baraja, las apuestas y el numero de jugadores
         printf("Mapeada.\n");
         // Inicializamos valores de memoria compartida

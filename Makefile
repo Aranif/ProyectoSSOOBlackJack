@@ -21,4 +21,5 @@ jugador: juego/jugador.c control/control.h
 
 clean:
 	rm -f mesa crupier jugador	
+	./elimina
 

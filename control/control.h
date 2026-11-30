@@ -10,6 +10,7 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <sys/msg.h>
+#include <signal.h>
 
 #define NO_HAYCARTA 0
 #define MAX_JUGADORES 4
@@ -31,6 +32,13 @@ struct mymsgbuf
     long mtype;
     int carta[2];
 };
+
+struct msgbuf{
+    long mtype;
+    int mensaje;
+};
+
+
 
 typedef enum
 {
@@ -166,6 +174,7 @@ void dibujarInterfaz(PartidaMemoria *seg, const char *rol, int idJugador, int su
     if (seg->cartaCrupier > 0)
     {
         printf("  Carta visible Crupier: [%d]\n", seg->cartaCrupier);
+        
     }
     else
     {
