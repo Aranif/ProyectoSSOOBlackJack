@@ -3,6 +3,22 @@
 #define INICIAR 1
 #define NOINICIAR 0
 
+void *resultado (void *resultado) { // Si resultado es '0' ha perdido, '1' ha ganado, '2' ha empatado, '3' ha ganado con blackjack
+  
+  if (sumaJugador == sumaCrupier) {
+    resultado = 2;
+  } else if (sumaJugador > 21) {
+    resultado = 0;
+  } else if (sumaCrupier > 21) {
+    resultado = 1;
+  } else if (sumaJugador > sumaCrupier) {
+    resultado = 1;
+  } else {
+    resultado = 0;
+  }
+  return resultado;
+}
+
 int main(void)
 {
   // Variables a usar
@@ -57,6 +73,7 @@ int main(void)
 
       sem_wait(semID);
       seg->pidCrupier = crupier.pidJugador;
+      seg->rondaActual = 0;
       sem_post(semID);
 
       // ESPERAMOS A QUE HAYA UN JUGADOR ALMENOS
@@ -109,13 +126,13 @@ int main(void)
 
 	    sem_wait(semID); // Bloqueamos el semaforo
 
-	    seg->rondaActual = 1;
+	    seg->rondaActual++;
 	    //incluir srand para que me devuelva numeros distintos en cada ronda 
 	    crupier.mano[0] = obtenerCartas(seg);
 	    crupier.mano[1] = obtenerCartas(seg);
 	    crupier.numCartas = 2;                                // El crupier tiene dos cartas
 	    seg->cartaCrupier = crupier.mano[0];                  // Guardamos la carta visible del crupier en memoria compartida
-	    crupier.sumaCartas = calcularPuntos(crupier.mano, 2); // Calculamos la suma de las cartas del crupier
+	    crupier.sumaCartas = calcularPuntos(crupier.mano, crupier.numCartas); // Calculamos la suma de las cartas del crupier
 	    seg->sumCartaCrupier = crupier.sumaCartas;
 
 	    dibujarInterfaz(seg, "Crupier", -1, crupier.sumaCartas, "Activo", &crupier);
@@ -145,13 +162,11 @@ int main(void)
 			interaccionCrupierJugador.mensaje= 1; //empate
 		      else
 			interaccionCrupierJugador.mensaje = 2; //Ronda perdida
-		    }else
-		      {
+		    } else
 			interaccionCrupierJugador.mensaje = 3; //pasas
-		      }
-		    if (msgsnd(msg_id, &interaccionCrupierJugador, sizeof(interaccionCrupierJugador.mensaje), 0) ==-1){
+		    if (msgsnd(msg_id, &interaccionCrupierJugador, sizeof(interaccionCrupierJugador.mensaje), 0) ==-1)
 		      perror("Error al enviar testigo");
-		    }else
+		    else
 		      printf("Envio interaccion\n");
 		  }
 		sem_post(semID);
@@ -164,7 +179,7 @@ int main(void)
 
 	    int finronda = 0;
 	    
-	    while (finronda != TERMINAR) {
+	    while (finronda != TERMINAR) { //Va comprobando cada 3 segundos si todos los jugadores se han plantado
 	      int numJugadoresPlantados = 0;
 	      sem_wait(semID);
 	      for (int i = 0; i < jugadoresEnPartida;i++) {
@@ -176,7 +191,23 @@ int main(void)
 	      if (numJugadoresPlantados == jugadoresEnPartida) {
 		finronda = TERMINAR;
 	      }
+	      sleep(3);
 	    }
+	    
+	    while (crupier.sumaCartas < 17) { // El crupier termina se sacar su mano
+	      sem_wait(semID);
+	      crupier.mano[crupier.numCartas] = obtenerCartas(seg);
+	      crupier.numCartas++;
+	      crupier.sumaCartas = calcularPuntos(crupier.mano, crupier.numCartas); // Calculamos la suma de las cartas del crupier
+	      sem_post(semID); // Desbloqueamos el
+	    }
+	    
+	    sem_wait(semID);
+	    int resultadoJugador;
+	    for (int i = 0; i < jugadoresEnPartida;i++) {
+	      resultadoJugador = resultado(seg->jugadoresActivos[i].sumaCartas, crupier.sumaCartas); // Si resultado es '0' ha perdido, '1' ha ganado, '2' ha empatado, '3' ha ganado con blackjack
+	    }
+	    sem_post(semID);
 	  } else {
 	  //Caso de cuando queramos terminar la partida
 	}

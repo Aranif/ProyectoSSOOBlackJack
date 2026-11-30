@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <sys/msg.h>
 #include <signal.h>
+#include <pthread.h>
 
 #define NO_HAYCARTA 0
 #define MAX_JUGADORES 4
