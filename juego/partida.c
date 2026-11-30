@@ -27,7 +27,6 @@ int main(void)
         // Inicializamos valores de memoria compartida
         for (int i = 0; i < 4; i++)
         {
-            seg->apuestas[i] = 0;
             for (int j = 0; j < 13; j++)
             {
                 seg->buffer[i][j] = j + 1;
@@ -77,8 +76,6 @@ int main(void)
     case 0:
         execlp("./crupier", "", NULL);
         perror("exec");
-        while (1)
-            ; // espera señales
         break;
     default:
         wait(&estado); // espera a que acabe el hijo cuando acabe el hijo acaba la partida

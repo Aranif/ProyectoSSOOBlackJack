@@ -45,7 +45,7 @@ typedef struct
 {
     int sumaCartas;
     EstadoJugador estado;
-    int mazo[12]; // mazo de cartas del jugador
+    int mano[12]; // mazo de cartas del jugador
     float apuesta;
     int numCartas;
     pid_t pidJugador;  // id del proceso del jugador
@@ -59,18 +59,17 @@ typedef struct
 {
     int buffer[4][13];
     int jugadores;
-    int apuestas[4]; // La posicion de la apuesta corresponde on el numero de jugador
     int cartaCrupier;
     int sumCartaCrupier;
     int rondaActual; // <-- Lo incrementa el crupier al iniciar cada ronda
     pid_t pidCrupier;
     Jugador jugadoresActivos[4]; // <-- Array de jugadores activos, cada uno con su pid y estado
 
-} CartasMemoria;
+} PartidaMemoria;
 
 key_t clave;
 int shmid;
-CartasMemoria *seg = NULL;
+PartidaMemoria *seg = NULL;
 //============================================
 
 /*
@@ -80,7 +79,7 @@ calcularPuntos
 */
 
 // Esto lo usan todos los jugadores crupier incluido
-int obtenerCartas(CartasMemoria *seg)
+int obtenerCartas(PartidaMemoria *seg)
 {
     int i = 0;
     int figuraUno = 0;
@@ -89,7 +88,8 @@ int obtenerCartas(CartasMemoria *seg)
     {
         figuraUno = rand() % 4;
         numeroDos = rand() % 13;
-        i = seg->buffer[figuraUno][numeroDos];
+        if(seg->buffer[figuraUno][numeroDos] != 0)
+            i = seg->buffer[figuraUno][numeroDos];
     }
     seg->buffer[figuraUno][numeroDos] = 0;
     return i;
@@ -134,7 +134,7 @@ Calcula el numero de jugador en base a su pid y
 la memoria compartida. suma jugadores para indicar al crupier que hay jugadores en partida.
 
 */
-int verNumeroJugador(CartasMemoria *seg)
+int verNumeroJugador(PartidaMemoria *seg)
 {
     int numeroDeJugador = 0; // sera la posicion que coincida con la del pid
     for (int i = 0; i < MAX_JUGADORES; i++)
@@ -153,7 +153,7 @@ int verNumeroJugador(CartasMemoria *seg)
     return numeroDeJugador;
 }
 
-void dibujarInterfaz(CartasMemoria *seg, const char *rol, int idJugador, int suma, const char *estado, Jugador *jugando)
+void dibujarInterfaz(PartidaMemoria *seg, const char *rol, int idJugador, int suma, const char *estado, Jugador *jugando)
 {
     // \033[2J limpia toda la pantalla | \033[H mueve el cursor a la fila 1, columna 1
     printf("\033[2J\033[H");
@@ -182,7 +182,7 @@ void dibujarInterfaz(CartasMemoria *seg, const char *rol, int idJugador, int sum
     else
     {
         printf("  Vista jugador numero: %s #%d (PID %d)\n", rol, idJugador, getpid());
-        printf("  Tus puntos actuales: %d  |  Tu apuesta: %d EUR | Tu numero de cartas: %d \n", suma, seg->apuestas[idJugador], jugando->numCartas);
+        printf("  Tus puntos actuales: %d  |  Tu apuesta: %f EUR | Tu numero de cartas: %d \n", suma, jugando->apuesta, jugando->numCartas);
     }
     printf("----------------------------------------------------\n");
     printf("  ESTADO: %s\n", estado);

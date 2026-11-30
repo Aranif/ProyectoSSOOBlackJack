@@ -1,4 +1,4 @@
-#include "../control/control.h" 
+#include "../control/control.h"
 
 #define INICIAR 1
 #define NOINICIAR 0
@@ -26,16 +26,17 @@ int main(void)
         perror("Error al abrir el semaforo en crupier");
         errores = 1;
     }
+
     //======Memoria compartida=========
     clave = ftok(".", 'S');
-    if ((shmid = shmget(clave, sizeof(CartasMemoria), 0)) == -1)
+    if ((shmid = shmget(clave, sizeof(PartidaMemoria), 0)) == -1)
     {
         perror("Error al acceder a la memoria compartida");
         errores = 1;
     }
 
-    seg = (CartasMemoria *)shmat(shmid, NULL, 0);
-    if (seg == (CartasMemoria *)-1)
+    seg = (PartidaMemoria *)shmat(shmid, NULL, 0);
+    if (seg == (PartidaMemoria *)-1)
     {
         perror("Error al mapear la memoria compartida");
         errores = 1;
@@ -50,10 +51,14 @@ int main(void)
         errores = 1;
     }
 
+
+
+
     if (errores == 0)
     {
         int iniciar = NOINICIAR;
         char respuestaAlscan;
+        int mensajeMostrar = 0;
         // Hay que esperar que haya jugadores conectados
         printf("Se ha iniciado una mesa.\n");
         crupier.pidJugador = getpid();
@@ -71,10 +76,13 @@ int main(void)
 
             if (jugadoresEnPartida == 0)
             {
-                //esto es de fp1 e es el retorno de carro que tanto decia fj
-                printf("Aún no hay jugadores en partida...");
-                printf("\r\033[k");
-                sleep(1); // para que le de tiempo a los jugadores a usar la region critica
+                if (mensajeMostrar == 0)
+                {
+                    printf("Aún no hay jugadores en partida...\n");
+                    mensajeMostrar = 1; // Ya se ha mostrado el mensaje una vez
+
+                    // se puede hacer con \r\033[K pero es un poco porro
+                }
             }
             else
             {
@@ -90,61 +98,64 @@ int main(void)
                     sleep(1.5);
                 }
             }
+ 
         }
 
-        if (iniciar == INICIAR)
-        {
-            /*Primero el crupier se reparte sus dos
-            cartas y muestra una de ellas a los jugadores*/
-            printf("EL crupier ha empezado la partida y se reparte sus dos cartas.\n");
-            crupier.estado = ACTIVO;
-            crupier.numeroJugador = -1;
-
-            sem_wait(semID); // Bloqueamos el semaforo
-
-            seg->rondaActual = 1;
-            crupier.mazo[0] = obtenerCartas(seg);
-            crupier.mazo[1] = obtenerCartas(seg);
-            crupier.numCartas = 2;                                  // El crupier tiene dos cartas
-            seg->cartaCrupier = crupier.mazo[0];                    // Guardamos la carta visible del crupier en memoria compartida
-            crupier.sumaCartas = calcularPuntos(crupier.mazo, 2); // Calculamos la suma de las cartas del crupier
-            seg->sumCartaCrupier = crupier.sumaCartas; 
-            sem_post(semID); // Desbloqueamos el
-
-            avisodeNuevaRonda(seg->cartaCrupier);
-
-            sem_wait(semID);
-            dibujarInterfaz(seg, "Crupier", -1, crupier.sumaCartas, "Activo", &crupier);
-            sem_post(semID); // Desbloqueamos el
-
-            /*El crupier empieza a enviar sus las cartas a los jugadores
-            uno a uno, a traveés de la cola de mensajes*/
-            for (int j = 0; j < MAX_JUGADORES; j++)
+         if (iniciar == INICIAR)
             {
-                sem_wait(semID);
-                if (seg->jugadoresActivos[j].estado != LIBRE && seg->jugadoresActivos[j].pidJugador > 0)
-                {
-                    qbuffer.mtype = (long)seg->jugadoresActivos[j].pidJugador;
-                    qbuffer.carta[0] = obtenerCartas(seg);
-                    qbuffer.carta[1] = obtenerCartas(seg);
-                    sem_post(semID);
+                /*Primero el crupier se reparte sus dos
+                cartas y muestra una de ellas a los jugadores*/
+                printf("EL crupier ha empezado la partida y se reparte sus dos cartas.\n");
+                crupier.estado = ACTIVO;
+                crupier.numeroJugador = -1;
 
-                    if (msgsnd(msg_id, &qbuffer, sizeof(qbuffer.carta), 0) == -1)
-                    {
-                        perror("Error al enviar testigo");
-                    }
-                }
-                else
+                sem_wait(semID); // Bloqueamos el semaforo
+
+                seg->rondaActual = 1;
+                //incluir srand para que me devuelva numeros distintos en cada ronda 
+                crupier.mano[0] = obtenerCartas(seg);
+                crupier.mano[1] = obtenerCartas(seg);
+                crupier.numCartas = 2;                                // El crupier tiene dos cartas
+                seg->cartaCrupier = crupier.mano[0];                  // Guardamos la carta visible del crupier en memoria compartida
+                crupier.sumaCartas = calcularPuntos(crupier.mano, 2); // Calculamos la suma de las cartas del crupier
+                seg->sumCartaCrupier = crupier.sumaCartas;
+                sem_post(semID); // Desbloqueamos el
+
+                avisodeNuevaRonda(seg->cartaCrupier);
+
+                sem_wait(semID);
+                dibujarInterfaz(seg, "Crupier", -1, crupier.sumaCartas, "Activo", &crupier);
+                sem_post(semID); // Desbloqueamos el
+
+                /*El crupier empieza a enviar sus las cartas a los jugadores
+                uno a uno, a traveés de la cola de mensajes*/
+                for (int j = 0; j < MAX_JUGADORES; j++)
                 {
+                    sem_wait(semID);
+                    if (seg->jugadoresActivos[j].estado != LIBRE && seg->jugadoresActivos[j].pidJugador > 0)
+                    {
+                        qbuffer.mtype = (long)seg->jugadoresActivos[j].pidJugador;
+                        qbuffer.carta[0] = obtenerCartas(seg);
+                        qbuffer.carta[1] = obtenerCartas(seg);
+                        sem_post(semID);
+
+                        if (msgsnd(msg_id, &qbuffer, sizeof(qbuffer.carta), 0) == -1)
+                        {
+                            perror("Error al enviar testigo");
+                        }
+                    }
                     sem_post(semID);
                 }
+
+                /*Una vez a repartido las cartas el crupier tiene que ir uno a uno 
+                  para ver los puntos de cada uno. Recibira una señal del jugador
+                  si quiere pedir carta, si ha perdido la ronda porque superó 21 
+                  el jugador o se quiere plantar el jugador. */
+
+                shmdt(seg);
+                sem_close(semID);
             }
 
-            shmdt(seg);
-            sem_close(semID);
-        }
-
         return 0;
-    
     }
 }

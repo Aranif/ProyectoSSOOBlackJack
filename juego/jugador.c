@@ -18,12 +18,12 @@ int main(void)
     // parametros cola de mensaje
     int msg_id = msgget(ftok(".", 'M'), IPC_CREAT | 0660);
 
-    if ((shmid = shmget(clave, sizeof(CartasMemoria), 0)) == -1)
+    if ((shmid = shmget(clave, sizeof(PartidaMemoria), 0)) == -1)
     {
         printf("Error al acceder a la memoria compartida.\n");
         
     }
-    else if ((seg = shmat(shmid, NULL, 0)) == (CartasMemoria *)-1)
+    else if ((seg = shmat(shmid, NULL, 0)) == (PartidaMemoria *)-1)
     {
         printf("Error al mapear la memoria compartida.\n");
         
@@ -44,7 +44,7 @@ int main(void)
         // Para que el crupier pueda madar la señal
         jugadorx.pidJugador = getpid();
         jugadorx.estado = LIBRE;
-
+        //Aqui empieza la partida para el jugador 
         printf("Introduce la apuesta de tu jugador: \n");
         scanf("%f", &jugadorx.apuesta);
 
@@ -52,7 +52,6 @@ int main(void)
         
         jugadorx.numeroJugador = verNumeroJugador(seg);
         jugadorx.estado = ACTIVO;
-        seg->apuestas[jugadorx.numeroJugador] = jugadorx.apuesta;
         seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx; 
         
 
@@ -65,6 +64,8 @@ int main(void)
 
         else{
             jugadorx.sumaCartas = qbuffer.carta[0] + qbuffer.carta[1]; //suma de las dos primeras cartas
+            jugadorx.mano[0] = qbuffer.carta[0];
+            jugadorx.mano[1] = qbuffer.carta[1];
             jugadorx.numCartas = 2; 
             switch (jugadorx.estado)
             {
