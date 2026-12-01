@@ -79,6 +79,15 @@ typedef struct
 
 } PartidaMemoria;
 
+//=====Estructura del argumento para hilos====
+typedef struct
+{
+  int sumaCrupier;
+  int sumaJugador;
+  long pidJugador;
+  int msg_id;
+} datosResultado;
+
 key_t clave;
 int shmid;
 PartidaMemoria *seg = NULL;
@@ -146,13 +155,18 @@ int calcularPuntos(int mano[], int numCartas)
   la memoria compartida. suma jugadores para indicar al crupier que hay jugadores en partida.
 
 */
-int verNumeroJugador(PartidaMemoria *seg)
+int verNumeroJugador(PartidaMemoria *seg, pid_t pidJugadorx)
 {
   int numeroDeJugador = MESALLENA; // sera la posicion que coincida con la del pid, suponemos que no tiene posicion hasta que se encuentre hueco
   int flag = 0;
+  int encontrado = 0;
   for (int i = 0; i < MAX_JUGADORES; i++)
     {
-      if (seg->jugadoresActivos[i].estado == LIBRE && flag == 0)
+      if (seg->jugadoresActivos[i].pidJugador == pidJugadorx) {
+	numeroDeJugador = i;
+	encontrado = 1;
+      }
+      if (seg->jugadoresActivos[i].estado == LIBRE && flag == 0 && encontrado == 0)
         {
 	  // Hay un hueco para el jugador
 	  numeroDeJugador = i;

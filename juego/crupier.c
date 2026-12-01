@@ -3,20 +3,32 @@
 #define INICIAR 1
 #define NOINICIAR 0
 
-void *resultado (void *resultado) { // Si resultado es '0' ha perdido, '1' ha ganado, '2' ha empatado, '3' ha ganado con blackjack
+void *resultado (void *resultadoCartas) { // Si resultado es '0' ha perdido, '1' ha ganado, '2' ha empatado, '3' ha ganado con blackjack
+  int resultado;
+  datosResultado *testigo = (datosResultado *) resultadoCartas;
+  struct msgbuf interaccionCrupierJugador;
   
-  if (sumaJugador == sumaCrupier) {
+  if (testigo->sumaJugador == testigo->sumaCrupier) {
     resultado = 2;
-  } else if (sumaJugador > 21) {
+  } else if (testigo->sumaJugador > 21) {
     resultado = 0;
-  } else if (sumaCrupier > 21) {
+  } else if (testigo->sumaCrupier > 21) {
     resultado = 1;
-  } else if (sumaJugador > sumaCrupier) {
+  } else if (testigo->sumaJugador > testigo->sumaCrupier) {
     resultado = 1;
   } else {
     resultado = 0;
   }
-  return resultado;
+  
+  interaccionCrupierJugador.mtype = testigo->pidJugador;
+  interaccionCrupierJugador.mensaje = resultado;
+  
+  if (msgsnd(testigo->msg_id, &interaccionCrupierJugador, sizeof(interaccionCrupierJugador.mensaje), 0) ==-1)
+    perror("Error al enviar el resultado");
+  else
+    printf("Envio resultado enviado\n");
+  
+  return 0;
 }
 
 int main(void)
@@ -59,6 +71,14 @@ int main(void)
       perror("Error al acceder a la cola de mensajes");
       errores = 1;
     }
+  //======Cola de mensajes=========
+  // crea el testigo para repartir cartas
+  int msg_id_jugador = msgget(ftok(".", 'N'), IPC_CREAT | 0660);
+  if (msg_id_jugador == -1)
+    {
+      perror("Error al acceder a la cola de mensajes");
+      errores = 1;
+    }
 
 
   if (errores == 0)
@@ -76,9 +96,10 @@ int main(void)
       seg->rondaActual = 0;
       sem_post(semID);
 
-      // ESPERAMOS A QUE HAYA UN JUGADOR ALMENOS
+      
       while (terminarpartida != TERMINAR) {
 	iniciar = NOINICIAR;
+	// ESPERAMOS A QUE HAYA UN JUGADOR ALMENOS
 	while (iniciar == NOINICIAR && terminarpartida != TERMINAR)
 	  {
 	    sem_wait(semID);
@@ -140,9 +161,9 @@ int main(void)
 
 	    /*El crupier empieza a enviar sus las cartas a los jugadores
 	      uno a uno, a traveés de la cola de mensajes*/
-	    for (int j = 0; j < MAX_JUGADORES; j++)
+	    
+	    for (int j = 0; j < jugadoresEnPartida; j++)
 	      {
-
 		sem_wait(semID);
 		if (seg->jugadoresActivos[j].estado != LIBRE && seg->jugadoresActivos[j].pidJugador > 0)
 		  {
@@ -159,62 +180,63 @@ int main(void)
 		    interaccionCrupierJugador.mtype = (long)seg->jugadoresActivos[j].pidJugador;
 		    if(crupier.sumaCartas == 21){
 		      if(seg->jugadoresActivos[j].sumaCartas == 21)
-			interaccionCrupierJugador.mensaje= 1; //empate
+			interaccionCrupierJugador.mensaje= 2; //empate
 		      else
-			interaccionCrupierJugador.mensaje = 2; //Ronda perdida
+			interaccionCrupierJugador.mensaje = 0; //Ronda perdida
 		    } else
-			interaccionCrupierJugador.mensaje = 3; //pasas
+			interaccionCrupierJugador.mensaje = 4; //pasas
+		    
 		    if (msgsnd(msg_id, &interaccionCrupierJugador, sizeof(interaccionCrupierJugador.mensaje), 0) ==-1)
 		      perror("Error al enviar testigo");
-		    else
-		      printf("Envio interaccion\n");
 		  }
 		sem_post(semID);
 	      }
 	    
-	    /*Una vez a repartido las cartas el crupier tiene que ir uno a uno 
-	      para ver los puntos de cada uno. Recibira una señal del jugador
-	      si quiere pedir carta, si ha perdido la ronda porque superó 21 
-	      el jugador o se quiere plantar el jugador. */
 
-	    int finronda = 0;
-	    
-	    while (finronda != TERMINAR) { //Va comprobando cada 3 segundos si todos los jugadores se han plantado
-	      int numJugadoresPlantados = 0;
+	    //En crupier espera a cada jugador a que se plante mediante cola de mensajes
+	    /*for (int i = 0; i < jugadoresEnPartida;i++) {
 	      sem_wait(semID);
-	      for (int i = 0; i < jugadoresEnPartida;i++) {
-		if (seg->jugadoresActivos[i].estado == PLANTADO) {
-		  numJugadoresPlantados++;
-		}
-	      }
+	      int error = msgrcv(msg_id, &interaccionCrupierJugador, sizeof(interaccionCrupierJugador.mensaje), (long)jugadorx.pidJugador, 0);
 	      sem_post(semID);
-	      if (numJugadoresPlantados == jugadoresEnPartida) {
-		finronda = TERMINAR;
+	      
+	      if (error == -1)
+		printf("Error al recibir mensaje de fin turno jugador.\n");
+	      else{
+		
 	      }
-	      sleep(3);
-	    }
+	      }*/
 	    
 	    while (crupier.sumaCartas < 17) { // El crupier termina se sacar su mano
 	      sem_wait(semID);
 	      crupier.mano[crupier.numCartas] = obtenerCartas(seg);
 	      crupier.numCartas++;
 	      crupier.sumaCartas = calcularPuntos(crupier.mano, crupier.numCartas); // Calculamos la suma de las cartas del crupier
+	      seg->sumCartaCrupier = crupier.sumaCartas;
 	      sem_post(semID); // Desbloqueamos el
 	    }
 	    
-	    sem_wait(semID);
-	    int resultadoJugador;
+	    
+	    datosResultado resultadoCartas;
 	    for (int i = 0; i < jugadoresEnPartida;i++) {
-	      resultadoJugador = resultado(seg->jugadoresActivos[i].sumaCartas, crupier.sumaCartas); // Si resultado es '0' ha perdido, '1' ha ganado, '2' ha empatado, '3' ha ganado con blackjack
+	      resultadoCartas.sumaCrupier = crupier.sumaCartas;
+	      sem_wait(semID);
+	      resultadoCartas.sumaJugador = seg->jugadoresActivos[i].sumaCartas;
+	      resultadoCartas.pidJugador = (long)seg->jugadoresActivos[i].pidJugador;
+	      sem_post(semID);
+	      resultadoCartas.msg_id = msg_id;
+	      resultado(&resultadoCartas); // Si resultado es '0' ha perdido, '1' ha ganado, '2' ha empatado, '3' ha ganado con blackjack
 	    }
-	    sem_post(semID);
+	    
 	  } else {
 	  //Caso de cuando queramos terminar la partida
+	  
 	}
-	shmdt(seg);
-	sem_close(semID);
+	
       }
-
-      return 0;
+      
     }
+  
+  shmdt(seg);
+  sem_close(semID);
+  return 0;
 }
