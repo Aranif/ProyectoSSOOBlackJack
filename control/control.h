@@ -18,7 +18,7 @@
 #define MAX_JUGADORES 4
 #define TESTIGO "TESTIGO"
 
-#define MESALLENA -1 // si numJugador es -1 la mesa está llena 
+#define MESALLENA -1 // si numJugador es -1 la mesa está llena
 
 #define AS1 1
 #define AS2 11
@@ -37,20 +37,19 @@ struct mymsgbuf
   int carta[2];
 };
 
-struct msgbuf{
+struct msgbuf
+{
   long mtype;
   int mensaje;
 };
 
-
-
 typedef enum
-  {
-    LIBRE = 0,
-    ACTIVO,
-    PLANTADO,
-    PASADO
-  } EstadoJugador;
+{
+  LIBRE = 0,
+  ACTIVO,
+  PLANTADO,
+  PASADO
+} EstadoJugador;
 
 //=====Estructura de jugador, tambien para crupier====
 typedef struct
@@ -85,7 +84,7 @@ typedef struct
   int sumaCrupier;
   int sumaJugador;
   long pidJugador;
-  int msg_id;
+  int msg_id_crupier;
 } datosResultado;
 
 key_t clave;
@@ -106,12 +105,12 @@ int obtenerCartas(PartidaMemoria *seg)
   int figuraUno = 0;
   int numeroDos = 0;
   while (i == 0)
-    {
-      figuraUno = rand() % 4;
-      numeroDos = rand() % 13;
-      if(seg->buffer[figuraUno][numeroDos] != 0)
-	i = seg->buffer[figuraUno][numeroDos];
-    }
+  {
+    figuraUno = rand() % 4;
+    numeroDos = rand() % 13;
+    if (seg->buffer[figuraUno][numeroDos] != 0)
+      i = seg->buffer[figuraUno][numeroDos];
+  }
   seg->buffer[figuraUno][numeroDos] = 0;
   return i;
 }
@@ -123,29 +122,29 @@ int calcularPuntos(int mano[], int numCartas)
   int ases = 0;
 
   for (int i = 0; i < numCartas; i++)
+  {
+    int carta = mano[i];
+    if (carta == 1)
     {
-      int carta = mano[i];
-      if (carta == 1)
-        {
-	  ases++;
-	  suma += 11; // Inicialmente contamos el As como 11
-        }
-      else if (carta >= 11 && carta <= 13)
-        {
-	  suma += 10; // J, Q, K valen 10
-        }
-      else
-        {
-	  suma += carta; // Cartas del 2 al 10
-        }
+      ases++;
+      suma += 11; // Inicialmente contamos el As como 11
     }
+    else if (carta >= 11 && carta <= 13)
+    {
+      suma += 10; // J, Q, K valen 10
+    }
+    else
+    {
+      suma += carta; // Cartas del 2 al 10
+    }
+  }
 
   // Si nos pasamos de 21 y tenemos Ases contados como 11, los convertimos a 1
   while (suma > 21 && ases > 0)
-    {
-      suma -= 10; // Restar 10 es pasar de 11 a 1
-      ases--;
-    }
+  {
+    suma -= 10; // Restar 10 es pasar de 11 a 1
+    ases--;
+  }
 
   return suma;
 }
@@ -161,20 +160,21 @@ int verNumeroJugador(PartidaMemoria *seg, pid_t pidJugadorx)
   int flag = 0;
   int encontrado = 0;
   for (int i = 0; i < MAX_JUGADORES; i++)
+  {
+    if (seg->jugadoresActivos[i].pidJugador == pidJugadorx)
     {
-      if (seg->jugadoresActivos[i].pidJugador == pidJugadorx) {
-	numeroDeJugador = i;
-	encontrado = 1;
-      }
-      if (seg->jugadoresActivos[i].estado == LIBRE && flag == 0 && encontrado == 0)
-        {
-	  // Hay un hueco para el jugador
-	  numeroDeJugador = i;
-	  seg->jugadoresActivos[i].estado = ACTIVO;
-	  flag++;
-        }
+      numeroDeJugador = i;
+      encontrado = 1;
     }
-  if(numeroDeJugador != MESALLENA)
+    if (seg->jugadoresActivos[i].estado == LIBRE && flag == 0 && encontrado == 0)
+    {
+      // Hay un hueco para el jugador
+      numeroDeJugador = i;
+      seg->jugadoresActivos[i].estado = ACTIVO;
+      flag++;
+    }
+  }
+  if (numeroDeJugador != MESALLENA)
     seg->jugadores++;
   return numeroDeJugador;
 }
@@ -190,27 +190,26 @@ void dibujarInterfaz(PartidaMemoria *seg, const char *rol, int idJugador, int su
   printf("  Jugadores en mesa: %d / 4\n", seg->jugadores);
 
   if (seg->cartaCrupier > 0)
-    {
-      printf("  Carta visible Crupier: [%d]\n", seg->cartaCrupier);
-        
-    }
+  {
+    printf("  Carta visible Crupier: [%d]\n", seg->cartaCrupier);
+  }
   else
-    {
-      printf("  Carta visible Crupier: [Esperando reparto]\n");
-    }
+  {
+    printf("  Carta visible Crupier: [Esperando reparto]\n");
+  }
 
   printf("----------------------------------------------------\n");
   if (idJugador == -1)
-    {
-      printf("  VISTA: %s (PID %d)\n", rol, getpid());
-      printf("  Puntuacion Crupier: %d\n", seg->sumCartaCrupier);
-      printf("  Jugadors en partida: %d\n", seg->jugadores);
-    }
+  {
+    printf("  VISTA: %s (PID %d)\n", rol, getpid());
+    printf("  Puntuacion Crupier: %d\n", seg->sumCartaCrupier);
+    printf("  Jugadors en partida: %d\n", seg->jugadores);
+  }
   else
-    {
-      printf("  Vista jugador numero: %s #%d (PID %d)\n", rol, idJugador, getpid());
-      printf("  Tus puntos actuales: %d  |  Tu apuesta: %f EUR | Tu numero de cartas: %d \n", suma, jugando->apuesta, jugando->numCartas);
-    }
+  {
+    printf("  Vista jugador numero: %s #%d (PID %d)\n", rol, idJugador, getpid());
+    printf("  Tus puntos actuales: %d  |  Tu apuesta: %f EUR | Tu numero de cartas: %d \n", suma, jugando->apuesta, jugando->numCartas);
+  }
   printf("----------------------------------------------------\n");
   printf("  ESTADO: %s\n", estado);
   printf("====================================================\n");
