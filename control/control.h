@@ -179,7 +179,7 @@ int verNumeroJugador(PartidaMemoria *seg, pid_t pidJugadorx)
   return numeroDeJugador;
 }
 
-void dibujarInterfaz(PartidaMemoria *seg, const char *rol, int idJugador, int suma, const char *estado, Jugador *jugando)
+void dibujarInterfaz(PartidaMemoria *seg, const char *rol, Jugador *jugando)
 {
   // \033[2J limpia toda la pantalla | \033[H mueve el cursor a la fila 1, columna 1
   printf("\033[2J\033[H");
@@ -199,7 +199,7 @@ void dibujarInterfaz(PartidaMemoria *seg, const char *rol, int idJugador, int su
   }
 
   printf("----------------------------------------------------\n");
-  if (idJugador == -1)
+  if (jugando->numeroJugador == -1)
   {
     printf("  VISTA: %s (PID %d)\n", rol, getpid());
     printf("  Puntuacion Crupier: %d\n", seg->sumCartaCrupier);
@@ -207,8 +207,24 @@ void dibujarInterfaz(PartidaMemoria *seg, const char *rol, int idJugador, int su
   }
   else
   {
-    printf("  Vista jugador numero: %s #%d (PID %d)\n", rol, idJugador, getpid());
-    printf("  Tus puntos actuales: %d  |  Tu apuesta: %f EUR | Tu numero de cartas: %d \n", suma, jugando->apuesta, jugando->numCartas);
+    printf("  Vista jugador numero: %s #%d (PID %d)\n", rol, jugando->numeroJugador, getpid());
+    printf("  Tus puntos actuales: %d  |  Tu apuesta: %f EUR | Tu numero de cartas: %d \n", jugando->sumaCartas, jugando->apuesta, jugando->numCartas);
+  }
+  const char * estado = "LIBRE";
+  switch (jugando->estado)
+  {
+  case LIBRE:
+    estado = "LIBRE";
+    break;
+  case ACTIVO:    
+    estado = "ACTIVO";
+    break; 
+  case PLANTADO:
+    estado = "PLANTADO";
+    break;
+  case PASADO:
+    estado = "PASADO";
+    break;
   }
   printf("----------------------------------------------------\n");
   printf("  ESTADO: %s\n", estado);
