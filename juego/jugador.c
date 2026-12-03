@@ -14,6 +14,8 @@ int main(void)
 		
 	char nombreSemaforo[32];
 
+	sem_t *semJugador = NULL;
+
 	// parametros de memoria
 	clave = ftok(".", 'S');
 
@@ -110,7 +112,8 @@ int main(void)
 						{
 							if (jugadorx.sumaCartas < 21)
 							{ // Si el jugador tiene menos de 21 decide si coger otra carta o plantarse
-								printf("Selecciona acciçon: \n"
+								printf("\nEl crupier y demás jugadores te están esperando...");
+								printf("\nSelecciona acciçon: \n"
 									   "  'c' pedir carta.\n"
 									   "  otra opcion, te plantas.\n");
 								scanf(" %c", &accion);
@@ -126,6 +129,7 @@ int main(void)
 											sem_wait(semID);
 											jugadorx.mano[i] = obtenerCartas(seg);
 											jugadorx.sumaCartas += jugadorx.mano[i];
+											jugadorx.numCartas++;
 											seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
 											dibujarInterfaz(seg, "Jugador", &jugadorx);
 											sem_post(semID);
@@ -136,19 +140,24 @@ int main(void)
 
 								default:
 									jugadorx.estado = PLANTADO;
+									
 									sem_wait(semID);
 									seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
 									dibujarInterfaz(seg, "Jugador", &jugadorx);
 									sem_post(semID);
+									
 									printf("Te has plantado\n");
 									break;
 								}
 							}
 							else
 							{ // Si tiene blackjack o mas de 21 se planta directamente
+								
+
 								if (jugadorx.sumaCartas == 21)
 									printf("BLACKJACK/n");
 								jugadorx.estado = PLANTADO;
+
 								sem_wait(semID);
 								seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
 								dibujarInterfaz(seg, "Jugador", &jugadorx);
@@ -157,8 +166,20 @@ int main(void)
 						}
 
 						sprintf(nombreSemaforo, "/semJugador%ld", (long)jugadorx.pidJugador);
-						sem_t *semJugador = sem_open(nombreSemaforo, 0);
-						sem_post(semJugador); //como lo ha subido el crupier ya sabe que se ha plantado 
+						semJugador = sem_open(nombreSemaforo, 0);
+						if(semJugador == SEM_FAILED)
+						{
+							perror("Error al abrir el semaforo del jugador");
+						}
+						else
+						{
+							sem_post(semJugador);
+							sem_close(semJugador);
+							if (sem_unlink(nombreSemaforo) != 0)
+								printf("Error al eliminar el semaforo.\n");
+						}
+						 //como lo ha subido el crupier ya sabe que se ha plantado 
+
 
 						if (msgrcv(msg_id_crupier, &interaccionCrupierJugador, sizeof(interaccionCrupierJugador.mensaje), (long)jugadorx.pidJugador, 0) == -1)
 							printf("Error al recibir mensaje de resultado del crupier.\n");
@@ -196,7 +217,7 @@ int main(void)
 				}
 			}
 			printf(" Pulse 'S' si quiere continuar o otra cosa si quiere salirse\n");
-			scanf(" %c\n", &continuar);
+			scanf(" %c", &continuar);
 			if (continuar != 'S' && continuar != 's')
 			{
 				sem_wait(semID);
