@@ -4,14 +4,14 @@ int main(void)
 {
 
 	Jugador jugadorx = {0};
-	
+
 	struct mymsgbuf qbuffer;
 	struct msgbuf interaccionCrupierJugador;
 	// variables señales
 
 	// Parametros semaforos
 	semID = sem_open("mutex", 0);
-		
+
 	char nombreSemaforo[32];
 
 	sem_t *semJugador = NULL;
@@ -21,7 +21,6 @@ int main(void)
 
 	// parametros cola de mensaje
 	int msg_id_crupier = msgget(ftok(".", 'M'), IPC_CREAT | 0660);
-
 
 	if ((shmid = shmget(clave, sizeof(PartidaMemoria), 0)) == -1)
 	{
@@ -62,26 +61,25 @@ int main(void)
 				fprintf(stderr, "La mesa está llena.\n");
 				shmdt(seg);
 				sem_close(semID);
-				return EXIT_FAILURE; //esto no es programacion estructurada 
+				return EXIT_FAILURE; // esto no es programacion estructurada
 			}
 
 			jugadorx.estado = ACTIVO;
 			seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
-		
 
 			sem_post(semID); // Desbloqueamos el semaforo
 
 			// Esperamos a que el crupier inicie ronda y nos reparta las cartas
-			
+
 			printf("Esperando a que el crupier inicie ronda y reparta cartas .\n");
-			
+
 			if (msgrcv(msg_id_crupier, &qbuffer, sizeof(int) * 2, (long)jugadorx.pidJugador, 0) == -1)
 				printf("Error al recibir testigo\n");
 
 			else
 			{
 				jugadorx.sumaCartas = qbuffer.carta[0] + qbuffer.carta[1]; // suma de las dos primeras cartas
-				jugadorx.mano[0] = qbuffer.carta[0]; //Recibe las cartas del crupier
+				jugadorx.mano[0] = qbuffer.carta[0];					   // Recibe las cartas del crupier
 				jugadorx.mano[1] = qbuffer.carta[1];
 				jugadorx.numCartas = 2;
 
@@ -98,7 +96,7 @@ int main(void)
 					{
 						jugadorx.estado = PLANTADO;
 						sem_wait(semID);
-						//Ha perdido o empatado, se planta y espera a que el crupier le diga el resultado final
+						// Ha perdido o empatado, se planta y espera a que el crupier le diga el resultado final
 						seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
 						dibujarInterfaz(seg, "Jugador", &jugadorx);
 
@@ -114,7 +112,7 @@ int main(void)
 							if (jugadorx.sumaCartas < 21)
 							{ // Si el jugador tiene menos de 21 decide si coger otra carta o plantarse
 								printf("\nEl crupier y demás jugadores te están esperando...");
-								printf("\nSelecciona acciçon: \n"
+								printf("\nSelecciona accion: \n"
 									   "  'c' pedir carta.\n"
 									   "  otra opcion, te plantas.\n");
 								scanf(" %c", &accion);
@@ -124,7 +122,6 @@ int main(void)
 									int flag = 0;
 									for (int i = 2; i < 12; i++)
 									{
-					
 										if (jugadorx.mano[i] == 0 && flag == 0)
 										{
 											sem_wait(semID);
@@ -141,74 +138,19 @@ int main(void)
 
 								default:
 									jugadorx.estado = PLANTADO;
-									
+
 									sem_wait(semID);
 									seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
 									dibujarInterfaz(seg, "Jugador", &jugadorx);
 									sem_post(semID);
-									
+
 									printf("Te has plantado\n");
 									break;
 								}
 							}
 							else
 							{ // Si tiene blackjack o mas de 21 se planta directamente
-								
-
-								if (jugadorx.sumaCartas == 21)
-									printf("BLACKJACK/n");
-								jugadorx.estado = PLANTADO;
-
-								sem_wait(semID);
-								seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
-								dibujarInterfaz(seg, "Jugador", &jugadorx);
-								sem_post(semID);
-							}
-						}
-						
-						//Si ha salido del while esque se ha plantado,
-						//sue el semaforo para que crupier sepa que se ha plantado 
-						sprintf(nombreSemaforo, "/semJugador%ld", (long)jugadorx.pidJugador);
-						semJugador = sem_open(nombreSemaforo, 0);
-						if(semJugador == SEM_FAILED)
-						{
-							perror("Error al abrir el semaforo del jugador");
-						}
-						else
-						{
-							sem_post(semJugador); //para que el crupier sepa que me he plantado 
-							sem_close(semJugador);
-							if (sem_unlink(nombreSemaforo) != 0)
-								printf("Error al eliminar el semaforo.\n");
-						}
-						 
-
-
-						 /*Esperamos a que el crupier nos envíe el resultado
-						 	de la ronda actual para acabarla */
-						if (msgrcv(msg_id_crupier, &interaccionCrupierJugador, sizeof(interaccionCrupierJugador.mensaje), (long)jugadorx.pidJugador, 0) == -1)
-							printf("Error al recibir mensaje de resultado del crupier.\n");
-						else
-						{
-							printf("Resultado recibido");
-							switch (interaccionCrupierJugador.mensaje)
-							{
-							case 0:
-								printf("Has perdido %f euros.\n", jugadorx.apuesta);
-								break;
-							case 1:
-								printf("Has ganado %f euros.\n", jugadorx.apuesta);
-								break;
-							case 2:
-								printf("Has empatado. Te quedas igual.\n");
-								break;
-							case 3:
-								printf("Has ganado con Blackjack %f euros.\n", jugadorx.apuesta * (3 / 2));
-								break;
-							}
-
-							if ((interaccionCrupierJugador.mensaje == 2) || (interaccionCrupierJugador.mensaje == 0))
-							{
+								printf("Te has pasado de 21 o tienes blackjack, te plantas automaticamente\n");
 								jugadorx.estado = PLANTADO;
 								sem_wait(semID);
 								seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
@@ -216,7 +158,54 @@ int main(void)
 								sem_post(semID);
 							}
 						}
+					}
+					// Si ha salido del while esque se ha plantado,
+					// sue el semaforo para que crupier sepa que se ha plantado
+					sprintf(nombreSemaforo, "/semJugador%ld", (long)jugadorx.pidJugador);
+					semJugador = sem_open(nombreSemaforo, 0);
+					if (semJugador == SEM_FAILED)
+					{
+						perror("Error al abrir el semaforo del jugador");
+					}
+					else
+					{
+						sem_post(semJugador); // para que el crupier sepa que me he plantado
+						sem_close(semJugador);
+						if (sem_unlink(nombreSemaforo) != 0)
+							printf("Error al eliminar el semaforo.\n");
+					}
 
+					/*Esperamos a que el crupier nos envíe el resultado
+					   de la ronda actual para acabarla */
+					printf("Esperando a que el crupier nos envíe el resultado de la ronda actual para acabarla\n");
+					if (msgrcv(msg_id_crupier, &interaccionCrupierJugador, sizeof(interaccionCrupierJugador.mensaje), (long)jugadorx.pidJugador, 0) == -1)
+						printf("Error al recibir mensaje de resultado del crupier.\n");
+					else
+					{
+						sem_wait(semID);
+						printf("El crupier ha sacadado %d puntos y tu has sacado %d puntos\n", seg->sumCartaCrupier, jugadorx.sumaCartas);
+						sem_post(semID);
+						switch (interaccionCrupierJugador.mensaje)
+						{
+						case 3:
+							printf("Has perdido %f euros.\n", jugadorx.apuesta);
+							break;
+						case 1:
+							printf("Has ganado %f euros.\n", jugadorx.apuesta);
+							break;
+						case 2:
+							printf("Has empatado. Te quedas igual.\n");
+							break;
+						}
+
+						if ((interaccionCrupierJugador.mensaje == 2) || (interaccionCrupierJugador.mensaje == 0))
+						{
+							jugadorx.estado = PLANTADO;
+							sem_wait(semID);
+							seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
+							dibujarInterfaz(seg, "Jugador", &jugadorx);
+							sem_post(semID);
+						}
 					}
 				}
 			}
@@ -224,12 +213,16 @@ int main(void)
 			scanf(" %c", &continuar);
 			if (continuar != 'S' && continuar != 's')
 			{
-				sem_wait(semID);
+				for (int j = 0; j < 12; j++)
+				{
+					jugadorx.mano[j] = 0;
+				}				
 				jugadorx.estado = LIBRE;
 				jugadorx.sumaCartas = 0;
 				jugadorx.numCartas = 0;
 				jugadorx.apuesta = 0;
-				jugadorx.pidJugador = 0; // deja el asiento a otro jugador 
+				jugadorx.pidJugador = 0; // deja el asiento a otro jugador
+				sem_wait(semID);
 				seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
 				seg->jugadores--;
 				sem_post(semID);

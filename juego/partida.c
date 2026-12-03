@@ -25,13 +25,6 @@ int main(void)
   { // Inicializa la baraja, las apuestas y el numero de jugadores
     printf("Mapeada.\n");
     // Inicializamos valores de memoria compartida
-    for (int i = 0; i < 4; i++)
-    {
-      for (int j = 0; j < 13; j++)
-      {
-        seg->buffer[i][j] = j + 1;
-      }
-    }
 
     for (int i = 0; i < MAX_JUGADORES; i++)
     {

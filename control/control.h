@@ -112,6 +112,8 @@ int obtenerCartas(PartidaMemoria *seg)
       i = seg->buffer[figuraUno][numeroDos];
   }
   seg->buffer[figuraUno][numeroDos] = 0;
+  if (i >= 11)
+    i = 10; // Las figuras valen 10
   return i;
 }
 
