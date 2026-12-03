@@ -108,7 +108,8 @@ int main(void)
 		while (terminarpartida != TERMINAR)
 		{
 			// ESPERAMOS A QUE HAYA UN JUGADOR ALMENOS
-
+			iniciar = NOINICIAR;
+			mensajeMostrar = 0; 
 			while (iniciar == NOINICIAR && terminarpartida != TERMINAR)
 			{
 
@@ -116,19 +117,16 @@ int main(void)
 				jugadoresEnPartida = seg->jugadores;
 				sem_post(semID);
 
-				if (jugadoresEnPartida == 0)
+				if (jugadoresEnPartida == 0 && mensajeMostrar == 0)
 				{
-					if (mensajeMostrar == 0)
-					{
 						printf("Aún no hay jugadores en partida...\n");
 						mensajeMostrar = 1; // Ya se ha mostrado el mensaje una vez
-
 						// se puede hacer con \r\033[K pero es un poco porro
-					}
+					
 				}
 				else
 				{
-					printf("¿Hay %d jugador en la mesa desa iniciar ronda?\n", jugadoresEnPartida);
+					printf("\n¿Hay %d jugador en la mesa desa iniciar ronda?\n", jugadoresEnPartida);
 					printf("Pon 's' para empezar la ronda\nPon 'n' si quieres terminar la partida\nOtro caracter para ver si hay mas jugadores\n");
 					scanf(" %c", &respuestaAlscan);
 					if (respuestaAlscan == 's' || respuestaAlscan == 'S')
@@ -204,7 +202,10 @@ int main(void)
 							perror("Error al enviar testigo");
 						else
 						{
+							
 							sprintf(nombreSemaforo, "/semJugador%ld", (long)seg->jugadoresActivos[j].pidJugador);
+							//abrimos por cada jugador un 
+							sem_unlink(nombreSemaforo); // Eliminamos el semaforo si existia de la ronda anterior
 							semJugador = sem_open(nombreSemaforo, O_CREAT, 0660, 0);
 							if (semJugador == SEM_FAILED)
 							{
@@ -237,7 +238,10 @@ int main(void)
 						sem_wait(semID);
 						printf("Esperando a que el jugador %d se plante\n", seg->jugadoresActivos[i].numeroJugador);
 						sem_post(semID);
+
 						sem_wait(semJugador);
+
+						printf("El jugador %d se ha plantado\n", seg->jugadoresActivos[i].numeroJugador);
 						sem_close(semJugador);
 						sem_unlink(nombreSemaforo);
 						semJugador = NULL;
@@ -251,6 +255,7 @@ int main(void)
 					crupier.numCartas++;
 					crupier.sumaCartas = calcularPuntos(crupier.mano, crupier.numCartas); // Calculamos la suma de las cartas del crupier
 					seg->sumCartaCrupier = crupier.sumaCartas;
+					dibujarInterfaz(seg, "Crupier", &crupier);
 					sem_post(semID); // Desbloqueamos el
 				}
 
@@ -268,6 +273,7 @@ int main(void)
 					sem_post(semID);
 
 					resultadoCartas.msg_id_crupier = msg_id_crupier;
+					//Dentro de la funcion es donde se envia por la cola de mensajes
 					resultado(&resultadoCartas);
 				}
 			}

@@ -67,6 +67,7 @@ int main(void)
 
 			jugadorx.estado = ACTIVO;
 			seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
+		
 
 			sem_post(semID); // Desbloqueamos el semaforo
 
@@ -164,7 +165,9 @@ int main(void)
 								sem_post(semID);
 							}
 						}
-
+						
+						//Si ha salido del while esque se ha plantado,
+						//sue el semaforo para que crupier sepa que se ha plantado 
 						sprintf(nombreSemaforo, "/semJugador%ld", (long)jugadorx.pidJugador);
 						semJugador = sem_open(nombreSemaforo, 0);
 						if(semJugador == SEM_FAILED)
@@ -173,14 +176,16 @@ int main(void)
 						}
 						else
 						{
-							sem_post(semJugador);
+							sem_post(semJugador); //para que el crupier sepa que me he plantado 
 							sem_close(semJugador);
 							if (sem_unlink(nombreSemaforo) != 0)
 								printf("Error al eliminar el semaforo.\n");
 						}
-						 //como lo ha subido el crupier ya sabe que se ha plantado 
+						 
 
 
+						 /*Esperamos a que el crupier nos envíe el resultado
+						 	de la ronda actual para acabarla */
 						if (msgrcv(msg_id_crupier, &interaccionCrupierJugador, sizeof(interaccionCrupierJugador.mensaje), (long)jugadorx.pidJugador, 0) == -1)
 							printf("Error al recibir mensaje de resultado del crupier.\n");
 						else
@@ -211,8 +216,7 @@ int main(void)
 								sem_post(semID);
 							}
 						}
-						sem_post(semJugador);
-						sem_close(semJugador);
+
 					}
 				}
 			}
@@ -222,6 +226,10 @@ int main(void)
 			{
 				sem_wait(semID);
 				jugadorx.estado = LIBRE;
+				jugadorx.sumaCartas = 0;
+				jugadorx.numCartas = 0;
+				jugadorx.apuesta = 0;
+				jugadorx.pidJugador = 0; // deja el asiento a otro jugador 
 				seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
 				seg->jugadores--;
 				sem_post(semID);

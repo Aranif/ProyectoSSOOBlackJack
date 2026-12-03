@@ -82,7 +82,7 @@ int main(void)
     perror("fork error.\n");
     break;
   case 0:
-    execlp("./crupier", "", NULL);
+    execlp("./crupier", "crupier", NULL);
     perror("exec");
     break;
   default:

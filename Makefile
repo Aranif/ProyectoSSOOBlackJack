@@ -1,4 +1,4 @@
-CC ?= gcc
+CC ?= gcc -g -O0
 CFLAGS ?= -Wall -Wextra -std=gnu11
 LDLIBS ?= -pthread
 
@@ -22,4 +22,5 @@ jugador: juego/jugador.c control/control.h
 clean:
 	rm -f mesa crupier jugador	
 	./elimina
+	ipcrm -a && rm -f /dev/shm/sem.*
 

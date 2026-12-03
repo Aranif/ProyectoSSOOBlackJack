@@ -174,7 +174,7 @@ int verNumeroJugador(PartidaMemoria *seg, pid_t pidJugadorx)
       flag++;
     }
   }
-  if (numeroDeJugador != MESALLENA)
+  if (numeroDeJugador != MESALLENA && encontrado == 0)
     seg->jugadores++;
   return numeroDeJugador;
 }
