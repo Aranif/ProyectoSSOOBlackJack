@@ -112,7 +112,7 @@ int main(void)
 			{
 
 				sem_wait(semID);
-				for (int i = 0; i < 4; i++) //Cargamos la baraja de cartas en memoria al principio de cada ronda
+				for (int i = 0; i < 4; i++) // Cargamos la baraja de cartas en memoria al principio de cada ronda
 				{
 					for (int j = 0; j < 13; j++)
 					{
@@ -197,30 +197,26 @@ int main(void)
 							if (seg->jugadoresActivos[j].sumaCartas == 21)
 								interaccionCrupierJugador.mensaje = 2; // empate
 							else
-								interaccionCrupierJugador.mensaje = 0; // Ronda perdida
+								interaccionCrupierJugador.mensaje = 3; // Ronda perdida
 						}
 						else
 							interaccionCrupierJugador.mensaje = 4; // pasas
+						sprintf(nombreSemaforo, "/semJugador%ld", (long)seg->jugadoresActivos[j].pidJugador);
+						// abrimos por cada jugador un
+						sem_unlink(nombreSemaforo); // Eliminamos el semaforo si existia de la ronda anterior
+						semJugador = sem_open(nombreSemaforo, O_CREAT, 0660, 0);
+						if (semJugador == SEM_FAILED)
+						{
+							perror("Error al abrir el semaforo del crupier");
+						}
+						else
+						{
+							sem_close(semJugador);
+							semJugador = NULL;
+						}
 
 						if (msgsnd(msg_id_crupier, &interaccionCrupierJugador, sizeof(interaccionCrupierJugador.mensaje), 0) == -1)
 							perror("Error al enviar testigo");
-						else
-						{
-
-							sprintf(nombreSemaforo, "/semJugador%ld", (long)seg->jugadoresActivos[j].pidJugador);
-							// abrimos por cada jugador un
-							sem_unlink(nombreSemaforo); // Eliminamos el semaforo si existia de la ronda anterior
-							semJugador = sem_open(nombreSemaforo, O_CREAT, 0660, 0);
-							if (semJugador == SEM_FAILED)
-							{
-								perror("Error al abrir el semaforo del crupier");
-							}
-							else
-							{
-								sem_close(semJugador);
-								semJugador = NULL;
-							}
-						}
 					}
 
 					sem_post(semID);
@@ -231,7 +227,9 @@ int main(void)
 
 				for (int i = 0; i < jugadoresEnPartida; i++)
 				{
+					sem_wait(semID);
 					sprintf(nombreSemaforo, "/semJugador%ld", (long)seg->jugadoresActivos[i].pidJugador);
+					sem_post(semID);
 					semJugador = sem_open(nombreSemaforo, 0);
 					if (semJugador == SEM_FAILED)
 					{
@@ -247,7 +245,6 @@ int main(void)
 
 						printf("El jugador %d se ha plantado\n", seg->jugadoresActivos[i].numeroJugador);
 						sem_close(semJugador);
-						sem_unlink(nombreSemaforo);
 						semJugador = NULL;
 					}
 				}
@@ -282,9 +279,49 @@ int main(void)
 					// Dentro de la funcion es donde se envia por la cola de mensajes
 					resultado(&resultadoCartas);
 				}
+				// Esperamos a que cada jugador nos diga si quiere seguir jugando o no
+				for (int i = 0; i < jugadoresEnPartida; i++)
+				{
+					sem_wait(semID);
+					sprintf(nombreSemaforo, "/semJugador%ld", (long)seg->jugadoresActivos[i].pidJugador);
+					sem_post(semID);
+					semJugador = sem_open(nombreSemaforo, 0);
+					if (semJugador == SEM_FAILED)
+					{
+						perror("Error al abrir el semaforo del jugador");
+					}
+					else
+					{
+						sem_wait(semID);
+						printf("Esperando a que el jugador %d decida si seguir jugando\n", seg->jugadoresActivos[i].numeroJugador);
+						sem_post(semID);
+
+						sem_wait(semJugador);
+
+						printf("El jugador %d se ha decidido\n", seg->jugadoresActivos[i].numeroJugador);
+						sem_close(semJugador);
+						sem_unlink(nombreSemaforo);
+						semJugador = NULL;
+					}
+				}
 			}
 			else
 			{
+				for (int i = 0; i < MAX_JUGADORES; i++)
+				{
+					if (seg->jugadoresActivos[i].estado != LIBRE && seg->jugadoresActivos[i].pidJugador > 1)
+					{
+						{
+							sem_wait(semID);
+							pid_t pid = seg->jugadoresActivos[i].pidJugador;
+							sem_post(semID);
+							if (kill(pid, TERMINAR_JUGADOR) == -1)
+							{
+								perror("Error al enviar TERMINAR_JUGADOR");
+							}
+						}
+					}
+				}
 				// Caso de cuando queramos terminar la partida
 				execlp("./elimina", "", NULL);
 			}

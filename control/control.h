@@ -27,6 +27,8 @@
 
 #define TERMINAR 1
 
+#define TERMINAR_JUGADOR 21
+
 // Todo de Semaforos
 sem_t *semID = NULL;
 
