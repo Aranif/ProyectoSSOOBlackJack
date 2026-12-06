@@ -241,7 +241,7 @@ int main(void)
 						printf("Esperando a que el jugador %d se plante\n", seg->jugadoresActivos[i].numeroJugador);
 						sem_post(semID);
 
-						sem_wait(semJugador);
+						sem_wait(semJugador); // aqui vale 0 de inicio el jugador lo tiene que subir a 1
 
 						printf("El jugador %d se ha plantado\n", seg->jugadoresActivos[i].numeroJugador);
 						sem_close(semJugador);
@@ -259,26 +259,51 @@ int main(void)
 
 					sem_post(semID); // Desbloqueamos el
 				}
+
 				sem_wait(semID);
 				dibujarInterfaz(seg, "Crupier", &crupier);
 				sem_post(semID); // Desbloqueamos el
+
 				/*Por cada jugador se le calcula su resultado, el jugador actualiza su apuesta en base
 				a estos resultados. Por cada jugador vamos a tener un hilo con una cola de mensaje que
 				  conecta con el jugador cuya pid es pidJugador.  */
-				datosResultado resultadoCartas;
+
+				pthread_t hiloResultado[MAX_JUGADORES];
+				datosResultado resultadoCartas[MAX_JUGADORES];
+				int numeroDeHilos = 0;
 				for (int i = 0; i < jugadoresEnPartida; i++)
 				{
-					resultadoCartas.sumaCrupier = crupier.sumaCartas;
+					resultadoCartas[numeroDeHilos].sumaCrupier = crupier.sumaCartas;
 
 					sem_wait(semID);
-					resultadoCartas.sumaJugador = seg->jugadoresActivos[i].sumaCartas;
-					resultadoCartas.pidJugador = (long)seg->jugadoresActivos[i].pidJugador;
+					resultadoCartas[numeroDeHilos].sumaJugador = seg->jugadoresActivos[i].sumaCartas;
+					resultadoCartas[numeroDeHilos].pidJugador = (long)seg->jugadoresActivos[i].pidJugador;
 					sem_post(semID);
 
-					resultadoCartas.msg_id_crupier = msg_id_crupier;
-					// Dentro de la funcion es donde se envia por la cola de mensajes
-					resultado(&resultadoCartas);
+					resultadoCartas[numeroDeHilos].msg_id_crupier = msg_id_crupier;
+					// Dentro de la funcion es donde se envia por la cola de
+					// hilo por jugador en partida
+					if (pthread_create(&hiloResultado[numeroDeHilos], NULL, resultado, (void *)&resultadoCartas[numeroDeHilos]) != 0)
+					{
+						perror("Error al crear el hilo de resultado");
+					}
+					else
+					{
+						numeroDeHilos++;
+					}
 				}
+
+				//Esto es para que no se adelante y espere a que lo hilos acaben 
+				for (int i = 0; i < numeroDeHilos; i++)
+				{
+					pthread_join(hiloResultado[i], NULL);
+				}
+
+				/* Aqui finaliza una ronda queda ver si siguen a la siguiente
+				   ronda o se plantan. Hacemos un hilo que vaya recogiendo
+				   la información de la ronda para guardarla en un fichero.
+				   Por cada jugador crea un hilo. */
+
 				// Esperamos a que cada jugador nos diga si quiere seguir jugando o no
 				for (int i = 0; i < jugadoresEnPartida; i++)
 				{
@@ -307,6 +332,8 @@ int main(void)
 			}
 			else
 			{
+				/*En caso de que se termie la partida y haya jugadores conectados
+				  se para los procesos de los jugadores. */
 				for (int i = 0; i < MAX_JUGADORES; i++)
 				{
 					if (seg->jugadoresActivos[i].estado != LIBRE && seg->jugadoresActivos[i].pidJugador > 1)
@@ -330,5 +357,6 @@ int main(void)
 
 	shmdt(seg);
 	sem_close(semID);
+
 	return 0;
 }

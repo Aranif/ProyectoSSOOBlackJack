@@ -29,6 +29,8 @@
 
 #define TERMINAR_JUGADOR 21
 
+#define TAMAÑO_FICHERO 1024
+
 // Todo de Semaforos
 sem_t *semID = NULL;
 
