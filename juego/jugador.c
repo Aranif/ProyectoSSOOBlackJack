@@ -176,7 +176,7 @@ int main(void)
 							}
 							else
 							{ // Si tiene blackjack o mas de 21 se planta directamente
-								printf("Te has pasado de 21 o tienes blackjack, te plantas automatils camente\n");
+								printf("Te has pasado de 21 o tienes blackjack, te plantas automaticamente\n");
 								jugadorx.estado = PLANTADO;
 								sem_wait(semID);
 								seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;

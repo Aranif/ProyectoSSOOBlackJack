@@ -14,6 +14,9 @@
 #include <signal.h>
 #include <pthread.h>
 
+#include <time.h>
+#include <sys/mman.h>
+
 #define NO_HAYCARTA 0
 #define MAX_JUGADORES 4
 #define TESTIGO "TESTIGO"
@@ -89,6 +92,8 @@ typedef struct
   int sumaJugador;
   long pidJugador;
   int msg_id_crupier;
+  char *direccionFichero; //para que cada hilo pueda escribir en el fichero
+  int descriptorFicheroAbierto;
 } datosResultado;
 
 key_t clave;

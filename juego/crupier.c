@@ -35,6 +35,19 @@ void *resultado(void *resultadoCartas)
 
 	if (msgsnd(testigo->msg_id_crupier, &interaccionCrupierJugador, sizeof(interaccionCrupierJugador.mensaje), 0) == -1)
 		perror("Error al enviar el resultado");
+	
+	//Escribimos en el fichero de registroPartida.txt el resultado de la ronda para cada jugador
+	int file = testigo->descriptorFicheroAbierto;
+	if (file != -1)
+	{
+		char *escrituraEnArchivo = (char *)malloc(100 * sizeof(char));
+		sem_wait(semID);
+		sprintf(escrituraEnArchivo, "%ld:        %.2f         %s\n", testigo->pidJugador, testigo->sumaJugador, (resultado == 1) ? "Ganado" : (resultado == 2) ? "Empatado" : "Perdido");
+		sem_post(semID);
+		//De la practica 3 
+		write(file, escrituraEnArchivo, strlen(escrituraEnArchivo)); 
+	}
+		
 
 	return 0;
 }
@@ -264,13 +277,64 @@ int main(void)
 				dibujarInterfaz(seg, "Crupier", &crupier);
 				sem_post(semID); // Desbloqueamos el
 
+				/*Antes de lanzas los hilos el crupier registra la información de la ronda.
+				  Texto que se debe de ver en fichero:
+				  _____________________________________________
+				  Día: 05/12/2026 Ronda: #2
+				  Jugadores:       Apuestas :         perdidas ganacias:
+				  fulanito
+				  ElOtro
+				 _______________________________________________
+				  */
+				char *direccionDelFicheroEnMemoria = NULL;
+				time_t tiempoActual = time(NULL);
+				struct tm *tiempoLocal = localtime(&tiempoActual);
+				int bytesAescribirCabecera = 0;
+				int tamFicheroTotal = 0; 
+				int file = open("control/logs/registroPartida.txt", O_RDWR | O_CREAT, 0660);
+
+				if (file != -1)
+				{
+					// Esto creo que se puede poner como un char normal sin malloc
+					char escrituraEnArchivo[512];
+					// habia uno que era snprintf pero no me acuerdo bien de como se usaba.
+					sem_wait(semID);
+					sprintf(escrituraEnArchivo, "____________________________________________\n"
+												"Día: %02d/%02d/%04d Ronda: #%d\n"
+												"Jugadores:       Apuestas :         perdidas ganacias: \n",
+							tiempoLocal->tm_mday, tiempoLocal->tm_mon + 1, tiempoLocal->tm_year + 1900, seg->rondaActual);
+					bytesAescribirCabecera = (int)strlen(escrituraEnArchivo);
+					sem_post(semID);
+					
+					//Tenemos que tener en cuenta los numero de jugadores que tienen que escribir.
+					tamFicheroTotal = bytesAescribirCabecera + (jugadoresEnPartida * 100); // 100 es un estimado de lo que ocupa cada jugador en el fichero
+					ftruncate(file, tamFicheroTotal);
+					
+					direccionDelFicheroEnMemoria = (char *)mmap(NULL, tamFicheroTotal, PROT_READ | PROT_WRITE, MAP_SHARED, file, 0);
+
+					if (direccionDelFicheroEnMemoria == MAP_FAILED)
+					{
+						perror("Error al mapear el archivo");
+					}
+					else
+					{
+						printf("Se ha registrado la ronda en el fichero de registroPartida.txt\n");
+						strcpy(direccionDelFicheroEnMemoria, escrituraEnArchivo);
+						direccionDelFicheroEnMemoria[bytesAescribirCabecera] = '\0'; // 3h para averiguar que debe acabar en nulo si no peta
+					}
+					// Esto me parece que hay que hacerlo cuando haya dejado de esperar a todos los procesos hilos.
+					
+				}
+
 				/*Por cada jugador se le calcula su resultado, el jugador actualiza su apuesta en base
 				a estos resultados. Por cada jugador vamos a tener un hilo con una cola de mensaje que
 				  conecta con el jugador cuya pid es pidJugador.  */
 
-				pthread_t hiloResultado[MAX_JUGADORES];
+				pthread_t hiloResultado[MAX_JUGADORES]; // direcciones de los hilos de resultado
 				datosResultado resultadoCartas[MAX_JUGADORES];
 				int numeroDeHilos = 0;
+				struct stat st;
+
 				for (int i = 0; i < jugadoresEnPartida; i++)
 				{
 					resultadoCartas[numeroDeHilos].sumaCrupier = crupier.sumaCartas;
@@ -279,8 +343,10 @@ int main(void)
 					resultadoCartas[numeroDeHilos].sumaJugador = seg->jugadoresActivos[i].sumaCartas;
 					resultadoCartas[numeroDeHilos].pidJugador = (long)seg->jugadoresActivos[i].pidJugador;
 					sem_post(semID);
-
+					resultadoCartas[numeroDeHilos].descriptorFicheroAbierto = file;
+					resultadoCartas[numeroDeHilos].direccionFichero = direccionDelFicheroEnMemoria;
 					resultadoCartas[numeroDeHilos].msg_id_crupier = msg_id_crupier;
+
 					// Dentro de la funcion es donde se envia por la cola de
 					// hilo por jugador en partida
 					if (pthread_create(&hiloResultado[numeroDeHilos], NULL, resultado, (void *)&resultadoCartas[numeroDeHilos]) != 0)
@@ -293,11 +359,14 @@ int main(void)
 					}
 				}
 
-				//Esto es para que no se adelante y espere a que lo hilos acaben 
+				// Esto es para que no se adelante y espere a que lo hilos acaben
 				for (int i = 0; i < numeroDeHilos; i++)
 				{
 					pthread_join(hiloResultado[i], NULL);
 				}
+
+				munmap(direccionDelFicheroEnMemoria, tamFicheroTotal);
+				close(file);
 
 				/* Aqui finaliza una ronda queda ver si siguen a la siguiente
 				   ronda o se plantan. Hacemos un hilo que vaya recogiendo
