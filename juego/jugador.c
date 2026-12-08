@@ -234,6 +234,7 @@ int main(void)
 			scanf(" %c", &continuar);
 			if (continuar != 'S' && continuar != 's')
 			{
+				//con memset creo ue se puede hacer 
 				for (int j = 0; j < 12; j++)
 				{
 					jugadorx.mano[j] = 0;
@@ -248,6 +249,7 @@ int main(void)
 				seg->jugadores--;
 				sem_post(semID);
 			}
+			
 			if (semJugador == SEM_FAILED)
 			{
 				perror("Error al abrir el semaforo del jugador");

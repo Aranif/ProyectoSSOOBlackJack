@@ -16,6 +16,7 @@
 
 #include <time.h>
 #include <sys/mman.h>
+#include <sys/stat.h>
 
 #define NO_HAYCARTA 0
 #define MAX_JUGADORES 4
@@ -91,6 +92,7 @@ typedef struct
   int sumaCrupier;
   int sumaJugador;
   long pidJugador;
+  int numDeJugador; //para multiplicarlo a la dirección al escribir. 
   int msg_id_crupier;
   char *direccionFichero; //para que cada hilo pueda escribir en el fichero
   int descriptorFicheroAbierto;
