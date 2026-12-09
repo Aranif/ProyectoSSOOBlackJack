@@ -131,60 +131,69 @@ int main(void)
 
 					else
 					{
-						char accion;
-
-						while (jugadorx.estado != PLANTADO)
+						
+						//Esperamos nuestro turno para elegir
+						printf("Espera tu turno...\n");
+						if (msgrcv(msg_id_crupier, &qbuffer, sizeof(interaccionCrupierJugador.mensaje), (long)jugadorx.pidJugador, 0) != -1)
 						{
-							if (jugadorx.sumaCartas < 21)
-							{ // Si el jugador tiene menos de 21 decide si coger otra carta o plantarse
-								printf("\nEl crupier y demás jugadores te están esperando...");
-								printf("\nSelecciona accion: \n"
-									   "  'c' pedir carta.\n"
-									   "  otra opcion, te plantas.\n");
-								scanf(" %c", &accion);
-								switch (accion)
-								{
-								case 'c':
-									int flag = 0;
-									for (int i = 2; i < 12; i++)
+							char accion;
+							while (jugadorx.estado != PLANTADO)
+							{
+
+								if (jugadorx.sumaCartas < 21)
+								{ // Si el jugador tiene menos de 21 decide si coger otra carta o plantarse
+									printf("\nEl crupier te está esperando...");
+									printf("\nSelecciona accion: \n"
+										   "  'c' pedir carta.\n"
+										   "  otra opcion, te plantas.\n"
+										   "  acción: ");
+									scanf(" %c", &accion);
+									switch (accion)
 									{
-										if (jugadorx.mano[i] == 0 && flag == 0)
+									case 'c':
+										int flag = 0;
+										for (int i = 2; i < 12; i++)
 										{
-											sem_wait(semID);
-											jugadorx.mano[i] = obtenerCartas(seg);
-											jugadorx.sumaCartas += jugadorx.mano[i];
-											jugadorx.numCartas++;
-											seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
-											dibujarInterfaz(seg, "Jugador", &jugadorx);
-											sem_post(semID);
-											flag++;
+											if (jugadorx.mano[i] == 0 && flag == 0)
+											{
+												sem_wait(semID);
+												jugadorx.mano[i] = obtenerCartas(seg);
+												jugadorx.sumaCartas += jugadorx.mano[i];
+												jugadorx.numCartas++;
+												seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
+												dibujarInterfaz(seg, "Jugador", &jugadorx);
+												sem_post(semID);
+												flag++;
+											}
 										}
+										break;
+
+									default:
+										jugadorx.estado = PLANTADO;
+
+										sem_wait(semID);
+										seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
+										dibujarInterfaz(seg, "Jugador", &jugadorx);
+										sem_post(semID);
+
+										printf("Te has plantado\n");
+										break;
 									}
-									break;
-
-								default:
+								}
+								else
+								{ // Si tiene blackjack o mas de 21 se planta directamente
+									printf("Te has pasado de 21 o tienes blackjack, te plantas automaticamente\n");
 									jugadorx.estado = PLANTADO;
-
 									sem_wait(semID);
 									seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
 									dibujarInterfaz(seg, "Jugador", &jugadorx);
 									sem_post(semID);
-
-									printf("Te has plantado\n");
-									break;
 								}
 							}
-							else
-							{ // Si tiene blackjack o mas de 21 se planta directamente
-								printf("Te has pasado de 21 o tienes blackjack, te plantas automaticamente\n");
-								jugadorx.estado = PLANTADO;
-								sem_wait(semID);
-								seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
-								dibujarInterfaz(seg, "Jugador", &jugadorx);
-								sem_post(semID);
-							}
-						}
+						}else
+							perror("Error al recibir testigo para elegir accion.\n");
 					}
+
 					// Si ha salido del while esque se ha plantado,
 					// sue el semaforo para que crupier sepa que se ha plantado
 					if (semJugador == SEM_FAILED)
@@ -230,11 +239,12 @@ int main(void)
 					}
 				}
 			}
+
 			printf(" Pulse 'S' si quiere continuar o otra cosa si quiere salirse\n");
 			scanf(" %c", &continuar);
 			if (continuar != 'S' && continuar != 's')
 			{
-				//con memset creo ue se puede hacer 
+				// con memset creo ue se puede hacer
 				for (int j = 0; j < 12; j++)
 				{
 					jugadorx.mano[j] = 0;
@@ -249,7 +259,7 @@ int main(void)
 				seg->jugadores--;
 				sem_post(semID);
 			}
-			
+
 			if (semJugador == SEM_FAILED)
 			{
 				perror("Error al abrir el semaforo del jugador");

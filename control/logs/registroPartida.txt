@@ -1,15 +1,12 @@
 ____________________________________________
-Día: 08/12/2026 Ronda: #1
-Jugadores:       Apuestas :         perdidas ganacias: 
-0                18                 Ganado       
-1                23                 Perdido      
-____________________________________________
-Día: 08/12/2026 Ronda: #2
-Jugadores:       Apuestas :         perdidas ganacias: 
-0                19                 Perdido      
-1                20                 Perdido      
-____________________________________________
-Día: 08/12/2026 Ronda: #1
+Día: 09/12/2026 Hora: Wed Dec  9 10:57:32 2026
+ Ronda: #1
 Jugadores:       Puntos :         perdidas ganacias: 
-0                18                 Ganado       
-1                23                 Perdido      
+0                28                 Perdido      
+1                22                 Perdido      
+____________________________________________
+Día: 09/12/2026 Hora: Wed Dec  9 11:00:39 2026
+ Ronda: #2
+Jugadores:       Puntos :         perdidas ganacias: 
+0                24                 Perdido      
+1                19                 Ganado       

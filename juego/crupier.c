@@ -3,6 +3,10 @@
 #define INICIAR 1
 #define NOINICIAR 0
 
+#define GANADO 1
+#define EMPATADO 2
+#define PERDIDO 3
+
 #define TAM_LINEA 50
 
 void *resultado(void *resultadoCartas)
@@ -13,11 +17,11 @@ void *resultado(void *resultadoCartas)
 
 	if (testigo->sumaJugador == testigo->sumaCrupier)
 	{
-		resultado = 2;
+		resultado = EMPATADO;
 	}
 	else if (testigo->sumaJugador > 21)
 	{
-		resultado = 3;
+		resultado = PERDIDO;
 	}
 	else if (testigo->sumaCrupier > 21)
 	{
@@ -149,6 +153,7 @@ int main(void)
 				}
 				else
 				{
+					printf("\r\033[K");
 					printf("\n¿Hay %d jugador en la mesa desa iniciar ronda?\n", jugadoresEnPartida);
 					printf("Pon 's' para empezar la ronda\nPon 'n' si quieres terminar la partida\nOtro caracter para ver si hay mas jugadores\n");
 					scanf(" %c", &respuestaAlscan);
@@ -204,7 +209,7 @@ int main(void)
 						qbuffer.mtype = (long)seg->jugadoresActivos[j].pidJugador;
 						qbuffer.carta[0] = obtenerCartas(seg); // Cartas que va a enviar al jugador
 						qbuffer.carta[1] = obtenerCartas(seg);
-
+						sleep(1); // Esto es para que se vea mas realista y tarde en repartir
 						if (msgsnd(msg_id_crupier, &qbuffer, sizeof(qbuffer.carta), 0) == -1)
 						{
 							perror("Error al enviar testigo");
@@ -221,7 +226,7 @@ int main(void)
 						else
 							interaccionCrupierJugador.mensaje = 4; // pasas
 						sprintf(nombreSemaforo, "/semJugador%ld", (long)seg->jugadoresActivos[j].pidJugador);
-						// abrimos por cada jugador un
+						// creamos por cada jugador un
 						sem_unlink(nombreSemaforo); // Eliminamos el semaforo si existia de la ronda anterior
 						semJugador = sem_open(nombreSemaforo, O_CREAT, 0660, 0);
 						if (semJugador == SEM_FAILED)
@@ -242,12 +247,13 @@ int main(void)
 				}
 
 				/* El crupier espera a que cada jugador acabe su turno plantándose
-				lo hace esperando el semáforo de cada jugador	*/
-
+				lo hace esperando el semáforo de cada jugador. Mientras tanto el jugador decide si seguir cogiendo cartas el jugador.	*/
 				for (int i = 0; i < jugadoresEnPartida; i++)
 				{
 					sem_wait(semID);
 					sprintf(nombreSemaforo, "/semJugador%ld", (long)seg->jugadoresActivos[i].pidJugador);
+					pid_t pidJugadorTurno = seg->jugadoresActivos[i].pidJugador;
+					int numJugadorTurno = seg->jugadoresActivos[i].numeroJugador;
 					sem_post(semID);
 					semJugador = sem_open(nombreSemaforo, 0);
 					if (semJugador == SEM_FAILED)
@@ -256,13 +262,20 @@ int main(void)
 					}
 					else
 					{
-						sem_wait(semID);
-						printf("Esperando a que el jugador %d se plante\n", seg->jugadoresActivos[i].numeroJugador);
-						sem_post(semID);
+						
+						printf("Esperando a que el jugador %d se plante\n", numJugadorTurno);
+		
+						interaccionCrupierJugador.mtype = (long)pidJugadorTurno;
+						interaccionCrupierJugador.mensaje = TESTIGOINT; 
+
+						if (msgsnd(msg_id_crupier, &interaccionCrupierJugador, sizeof(interaccionCrupierJugador.mensaje), 0) == -1)
+						{
+							perror("Error al enviar testigo, para que el jugador empiece a elegir.\n");
+						}
 
 						sem_wait(semJugador); // aqui vale 0 de inicio el jugador lo tiene que subir a 1
 
-						printf("El jugador %d se ha plantado\n", seg->jugadoresActivos[i].numeroJugador);
+						printf("El jugador %d se ha plantado\n", numJugadorTurno);
 						sem_close(semJugador);
 						semJugador = NULL;
 					}
@@ -286,11 +299,12 @@ int main(void)
 				/*Antes de lanzas los hilos el crupier registra la información de la ronda.
 				  Texto que se debe de ver en fichero:
 				  _____________________________________________
-				  Día: 05/12/2026 Ronda: #2
+				  Día: 05/12/2026 Hora: Ronda: #2
 				  Jugadores:       Apuestas :         perdidas ganacias:
 				  fulanito          22323                333
 				  ElOtro
 				 _______________________________________________
+				 En: https://cppreference.com/c/chrono/time he encontrado lo de la hora 
 				  */
 				char *direccionDelFicheroEnMemoria = NULL;
 				time_t tiempoActual = time(NULL);
@@ -319,17 +333,17 @@ int main(void)
 					// habia uno que era snprintf pero no me acuerdo bien de como se usaba.
 					sem_wait(semID);
 					sprintf(escrituraEnArchivo, "____________________________________________\n"
-												"Día: %02d/%02d/%04d Ronda: #%d\n"
+												"Día: %02d/%02d/%04d Hora: %s Ronda: #%d\n"
 												"Jugadores:       Puntos :         perdidas ganacias: \n",
-							tiempoLocal->tm_mday, tiempoLocal->tm_mon + 1, tiempoLocal->tm_year + 1900, seg->rondaActual);
+							tiempoLocal->tm_mday, tiempoLocal->tm_mon + 1, tiempoLocal->tm_year + 1900, asctime( gmtime(&tiempoActual)),seg->rondaActual);
 					bytesAescribirCabecera = (int)strlen(escrituraEnArchivo);
 					sem_post(semID);
 
 					// Tenemos que tener en cuenta los numero de jugadores que tienen que escribir.
 					tamFicheroTotal = tamPrevioQueHabia + bytesAescribirCabecera + (jugadoresEnPartida * TAM_LINEA); // 100 es un estimado de lo que ocupa cada jugador en el fichero
-					ftruncate(file, tamFicheroTotal + 1);													   // el mas 1 es para añadir el final del fichero que es con el '/0'
+					ftruncate(file, tamFicheroTotal + 1);															 // el mas 1 es para añadir el final del fichero que es con el '/0'
 
-					direccionDelFicheroEnMemoria = (char *)mmap(NULL, tamFicheroTotal+1, PROT_READ | PROT_WRITE, MAP_SHARED, file, 0);
+					direccionDelFicheroEnMemoria = (char *)mmap(NULL, tamFicheroTotal + 1, PROT_READ | PROT_WRITE, MAP_SHARED, file, 0);
 
 					if (direccionDelFicheroEnMemoria == MAP_FAILED)
 					{

@@ -20,7 +20,10 @@
 
 #define NO_HAYCARTA 0
 #define MAX_JUGADORES 4
+
 #define TESTIGO "TESTIGO"
+
+#define TESTIGOINT 5
 
 #define MESALLENA -1 // si numJugador es -1 la mesa está llena
 
@@ -35,6 +38,8 @@
 
 #define TAMAÑO_FICHERO 1024
 
+
+
 // Todo de Semaforos
 sem_t *semID = NULL;
 
@@ -45,6 +50,7 @@ struct mymsgbuf
   int carta[2];
 };
 
+//PARA enviar resultado o testigo
 struct msgbuf
 {
   long mtype;
