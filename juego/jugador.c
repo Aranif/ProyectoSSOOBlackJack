@@ -98,10 +98,11 @@ int main(void)
 
 			else
 			{
-				jugadorx.sumaCartas = qbuffer.carta[0] + qbuffer.carta[1]; // suma de las dos primeras cartas
+				 
 				jugadorx.mano[0] = qbuffer.carta[0];					   // Recibe las cartas del crupier
 				jugadorx.mano[1] = qbuffer.carta[1];
 				jugadorx.numCartas = 2;
+				jugadorx.sumaCartas = calcularPuntos(jugadorx.mano, jugadorx.numCartas);
 
 				sem_wait(semID);
 				dibujarInterfaz(seg, "Jugador", &jugadorx);
@@ -134,7 +135,7 @@ int main(void)
 						
 						//Esperamos nuestro turno para elegir
 						printf("Espera tu turno...\n");
-						if (msgrcv(msg_id_crupier, &qbuffer, sizeof(interaccionCrupierJugador.mensaje), (long)jugadorx.pidJugador, 0) != -1)
+						if (msgrcv(msg_id_crupier, &interaccionCrupierJugador, sizeof(interaccionCrupierJugador.mensaje), (long)jugadorx.pidJugador, 0) != -1)
 						{
 							char accion;
 							while (jugadorx.estado != PLANTADO)

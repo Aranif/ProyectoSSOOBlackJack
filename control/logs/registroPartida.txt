@@ -10,3 +10,28 @@ Día: 09/12/2026 Hora: Wed Dec  9 11:00:39 2026
 Jugadores:       Puntos :         perdidas ganacias: 
 0                24                 Perdido      
 1                19                 Ganado       
+____________________________________________
+Día: 09/12/2026 Hora: Wed Dec  9 12:02:28 2026
+ Ronda: #1
+Jugadores:       Puntos :         perdidas ganacias: 
+0                14                 Perdido      
+____________________________________________
+Día: 09/12/2026 Hora: Wed Dec  9 12:02:48 2026
+ Ronda: #2
+Jugadores:       Puntos :         perdidas ganacias: 
+0                19                 Ganado       
+____________________________________________
+Día: 09/12/2026 Hora: Wed Dec  9 12:08:26 2026
+ Ronda: #1
+Jugadores:       Puntos :         perdidas ganacias: 
+0                11                 Perdido      
+____________________________________________
+Día: 09/12/2026 Hora: Wed Dec  9 12:09:04 2026
+ Ronda: #1
+Jugadores:       Puntos :         perdidas ganacias: 
+0                15                 Perdido      
+____________________________________________
+Día: 09/12/2026 Hora: Wed Dec  9 12:32:54 2026
+ Ronda: #1
+Jugadores:       Puntos :         perdidas ganacias: 
+0                15                 Perdido      

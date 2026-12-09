@@ -188,8 +188,10 @@ int main(void)
 				seg->rondaActual++;
 
 				// incluir srand para que me devuelva numeros distintos en cada ronda
-				crupier.mano[0] = obtenerCartas(seg);
-				crupier.mano[1] = obtenerCartas(seg);
+				// crupier.mano[0] = obtenerCartas(seg);
+				// crupier.mano[1] = obtenerCartas(seg);
+				crupier.mano[0] = 1;
+				crupier.mano[1] = 11;
 				crupier.numCartas = 2;												  // El crupier tiene dos cartas
 				seg->cartaCrupier = crupier.mano[0];								  // Guardamos la carta visible del crupier en memoria compartida
 				crupier.sumaCartas = calcularPuntos(crupier.mano, crupier.numCartas); // Calculamos la suma de las cartas del crupier
@@ -226,8 +228,11 @@ int main(void)
 						else
 							interaccionCrupierJugador.mensaje = 4; // pasas
 						sprintf(nombreSemaforo, "/semJugador%ld", (long)seg->jugadoresActivos[j].pidJugador);
-						// creamos por cada jugador un
+
+						/*Creamos por cada jugador un semaforo aqui*/
+
 						sem_unlink(nombreSemaforo); // Eliminamos el semaforo si existia de la ronda anterior
+
 						semJugador = sem_open(nombreSemaforo, O_CREAT, 0660, 0);
 						if (semJugador == SEM_FAILED)
 						{
@@ -262,22 +267,25 @@ int main(void)
 					}
 					else
 					{
-						
+
 						printf("Esperando a que el jugador %d se plante\n", numJugadorTurno);
-		
+
 						interaccionCrupierJugador.mtype = (long)pidJugadorTurno;
-						interaccionCrupierJugador.mensaje = TESTIGOINT; 
+						interaccionCrupierJugador.mensaje = TESTIGOINT;
 
-						if (msgsnd(msg_id_crupier, &interaccionCrupierJugador, sizeof(interaccionCrupierJugador.mensaje), 0) == -1)
+						if (crupier.sumaCartas != 21)
 						{
-							perror("Error al enviar testigo, para que el jugador empiece a elegir.\n");
+							if (msgsnd(msg_id_crupier, &interaccionCrupierJugador, sizeof(interaccionCrupierJugador.mensaje), 0) == -1)
+							{
+								perror("Error al enviar testigo, para que el jugador empiece a elegir.\n");
+							}
+
+							sem_wait(semJugador); // aqui vale 0 de inicio el jugador lo tiene que subir a 1
+
+							printf("El jugador %d se ha plantado\n", numJugadorTurno);
+							sem_close(semJugador);
+							semJugador = NULL;
 						}
-
-						sem_wait(semJugador); // aqui vale 0 de inicio el jugador lo tiene que subir a 1
-
-						printf("El jugador %d se ha plantado\n", numJugadorTurno);
-						sem_close(semJugador);
-						semJugador = NULL;
 					}
 				}
 
@@ -304,7 +312,7 @@ int main(void)
 				  fulanito          22323                333
 				  ElOtro
 				 _______________________________________________
-				 En: https://cppreference.com/c/chrono/time he encontrado lo de la hora 
+				 En: https://cppreference.com/c/chrono/time he encontrado lo de la hora
 				  */
 				char *direccionDelFicheroEnMemoria = NULL;
 				time_t tiempoActual = time(NULL);
@@ -335,7 +343,7 @@ int main(void)
 					sprintf(escrituraEnArchivo, "____________________________________________\n"
 												"Día: %02d/%02d/%04d Hora: %s Ronda: #%d\n"
 												"Jugadores:       Puntos :         perdidas ganacias: \n",
-							tiempoLocal->tm_mday, tiempoLocal->tm_mon + 1, tiempoLocal->tm_year + 1900, asctime( gmtime(&tiempoActual)),seg->rondaActual);
+							tiempoLocal->tm_mday, tiempoLocal->tm_mon + 1, tiempoLocal->tm_year + 1900, asctime(gmtime(&tiempoActual)), seg->rondaActual);
 					bytesAescribirCabecera = (int)strlen(escrituraEnArchivo);
 					sem_post(semID);
 
