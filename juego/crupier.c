@@ -108,6 +108,7 @@ int main(void)
 		perror("Error al acceder a la cola de mensajes");
 		errores = 1;
 	}
+		
 
 	if (errores == 0)
 	{
@@ -188,10 +189,10 @@ int main(void)
 				seg->rondaActual++;
 
 				// incluir srand para que me devuelva numeros distintos en cada ronda
-				// crupier.mano[0] = obtenerCartas(seg);
-				// crupier.mano[1] = obtenerCartas(seg);
-				crupier.mano[0] = 1;
-				crupier.mano[1] = 11;
+				crupier.mano[0] = obtenerCartas(seg);
+				crupier.mano[1] = obtenerCartas(seg);
+				
+				
 				crupier.numCartas = 2;												  // El crupier tiene dos cartas
 				seg->cartaCrupier = crupier.mano[0];								  // Guardamos la carta visible del crupier en memoria compartida
 				crupier.sumaCartas = calcularPuntos(crupier.mano, crupier.numCartas); // Calculamos la suma de las cartas del crupier
@@ -230,8 +231,6 @@ int main(void)
 						sprintf(nombreSemaforo, "/semJugador%ld", (long)seg->jugadoresActivos[j].pidJugador);
 
 						/*Creamos por cada jugador un semaforo aqui*/
-
-						sem_unlink(nombreSemaforo); // Eliminamos el semaforo si existia de la ronda anterior
 
 						semJugador = sem_open(nombreSemaforo, O_CREAT, 0660, 0);
 						if (semJugador == SEM_FAILED)

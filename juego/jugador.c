@@ -28,7 +28,7 @@ int main(void)
 	// parametros cola de mensaje
 	int msg_id_crupier = msgget(ftok(".", 'M'), IPC_CREAT | 0660);
 
-	// Captu
+	// Captura de señales para terminar partida
 	struct sigaction act;
 	act.sa_handler = partida_terminada; /*función a ejecutar*/
 	act.sa_flags = 0;					/* ninguna acción especifica */
@@ -216,6 +216,7 @@ int main(void)
 						sem_wait(semID);
 						printf("El crupier ha sacadado %d puntos y tu has sacado %d puntos\n", seg->sumCartaCrupier, jugadorx.sumaCartas);
 						sem_post(semID);
+
 						switch (interaccionCrupierJugador.mensaje)
 						{
 						case 3:
@@ -227,15 +228,6 @@ int main(void)
 						case 2:
 							printf("Has empatado. Te quedas igual.\n");
 							break;
-						}
-
-						if ((interaccionCrupierJugador.mensaje == 2) || (interaccionCrupierJugador.mensaje == 0))
-						{
-							jugadorx.estado = PLANTADO;
-							sem_wait(semID);
-							seg->jugadoresActivos[jugadorx.numeroJugador] = jugadorx;
-							dibujarInterfaz(seg, "Jugador", &jugadorx);
-							sem_post(semID);
 						}
 					}
 				}

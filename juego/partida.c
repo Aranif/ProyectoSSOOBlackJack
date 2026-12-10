@@ -57,14 +57,6 @@ int main(void)
   else
     printf("Error al crear el semaforo.\n");
 
-    //======Cola de mensajes=========
-	// Abre cola de mensajes para comunicarse con los jugadores
-	int msg_id_crupier = msgget(ftok(".", 'M'), IPC_CREAT | 0660);
-	if (msg_id_crupier == -1)
-	{
-		perror("Error al acceder a la cola de mensajes");
-	}
-
   // Proceso de crupier
   int estado;
   pid_t pid = fork();
